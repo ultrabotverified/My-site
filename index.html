@@ -1,22 +1,99 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Snake Game 🐍</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <title>BMW M5 Showcase</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(120deg, #0f0f0f, #1c1c1c);
+      color: white;
+      text-align: center;
+    }
+
+    header {
+      padding: 20px;
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+
+    .hero {
+      padding: 40px 20px;
+    }
+
+    .hero h1 {
+      font-size: 40px;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      color: #bbb;
+      font-size: 18px;
+    }
+
+    .car-img {
+      margin-top: 30px;
+      width: 80%;
+      max-width: 700px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      transition: transform 0.3s ease;
+    }
+
+    .car-img:hover {
+      transform: scale(1.05);
+    }
+
+    .btn {
+      display: inline-block;
+      margin-top: 25px;
+      padding: 12px 25px;
+      background: #e60000;
+      color: white;
+      text-decoration: none;
+      border-radius: 25px;
+      transition: 0.3s;
+    }
+
+    .btn:hover {
+      background: #ff1a1a;
+    }
+
+    footer {
+      margin-top: 50px;
+      padding: 20px;
+      color: #777;
+      font-size: 14px;
+    }
+  </style>
 </head>
 
 <body>
 
-<h1>Snake Game 🐍</h1>
+  <header>
+    🚘 Luxury Garage
+  </header>
 
-<input id="name" placeholder="Enter name">
-<button onclick="startGame()">Start</button>
+  <div class="hero">
+    <h1>BMW M5</h1>
+    <p>Power. Precision. Performance.</p>
 
-<canvas id="game" width="400" height="400"></canvas>
+    <!-- Car Image -->
+    <img class="car-img" 
+         src="https://cdn.bmwblog.com/wp-content/uploads/2020/06/BMW-M5-Competition-01.jpg"
+         alt="BMW M5">
 
-<h2>Score: <span id="score">0</span></h2>
+    <br>
 
-<script src="game.js"></script>
+    <a class="btn" href="#">Explore More</a>
+  </div>
+
+  <footer>
+    © 2026 Luxury Garage | Built with HTML & CSS
+  </footer>
 
 </body>
 </html>
