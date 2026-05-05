@@ -1,133 +1,102 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Campus News</title>
+  <meta charset="UTF-8">
+  <title>NISER Campus News</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f6f9;
+    }
 
-<style>
-body {
-  font-family: Arial;
-  margin: 0;
-  background: #f4f4f4;
-}
+    header {
+      background: #0b3d91;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
 
-header {
-  background: #222;
-  color: white;
-  text-align: center;
-  padding: 15px;
-}
+    nav {
+      background: #062a66;
+      padding: 10px;
+      text-align: center;
+    }
 
-.container {
-  width: 90%;
-  max-width: 900px;
-  margin: 20px auto;
-}
+    nav a {
+      color: white;
+      margin: 0 15px;
+      text-decoration: none;
+    }
 
-/* Form */
-.form {
-  background: white;
-  padding: 15px;
-  border-radius: 10px;
-  margin-bottom: 20px;
-}
+    .container {
+      padding: 20px;
+      max-width: 900px;
+      margin: auto;
+    }
 
-input, textarea {
-  width: 100%;
-  margin: 5px 0;
-  padding: 8px;
-}
+    .card {
+      background: white;
+      padding: 15px;
+      margin-bottom: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
 
-button {
-  background: #ff3c3c;
-  color: white;
-  border: none;
-  padding: 10px;
-  cursor: pointer;
-}
+    .date {
+      color: gray;
+      font-size: 12px;
+    }
 
-/* News */
-.news {
-  background: white;
-  padding: 15px;
-  border-radius: 10px;
-  margin-bottom: 15px;
-}
-
-.news h3 {
-  margin: 0;
-}
-
-.time {
-  font-size: 12px;
-  color: gray;
-}
-</style>
+    footer {
+      text-align: center;
+      padding: 15px;
+      background: #0b3d91;
+      color: white;
+      margin-top: 20px;
+    }
+  </style>
 </head>
 
 <body>
 
 <header>
-  <h1>📢 Campus News</h1>
+  <h1>NISER Campus News Portal</h1>
+  <p>Latest updates from campus</p>
 </header>
+
+<nav>
+  <a href="#">Home</a>
+  <a href="#">News</a>
+  <a href="#">Events</a>
+  <a href="#">Hostel</a>
+</nav>
 
 <div class="container">
 
-  <!-- Submit News -->
-  <div class="form">
-    <h2>Post News</h2>
-    <input type="text" id="title" placeholder="News title">
-    <textarea id="content" placeholder="Write news..."></textarea>
-    <button onclick="addNews()">Post</button>
+  <div class="card">
+    <h2>Mango Sale Announcement 🍋</h2>
+    <p class="date">May 5, 2026</p>
+    <p>Mangoes from NISER campus are available at subsidized price ₹50/kg at Shopping Complex shop no. 2.</p>
   </div>
 
-  <!-- News Feed -->
-  <div id="newsList"></div>
+  <div class="card">
+    <h2>Annual Science Fest Coming Soon 🎉</h2>
+    <p class="date">May 2026</p>
+    <p>NISER will host its annual science fest with exhibitions, coding events and workshops.</p>
+  </div>
+
+  <div class="card">
+    <h2>Hostel Notice 📢</h2>
+    <p class="date">Important</p>
+    <p>Mess timing will be updated from next week due to maintenance work.</p>
+  </div>
 
 </div>
 
-<script>
-let news = JSON.parse(localStorage.getItem("campusNews")) || [];
-
-function displayNews() {
-  const list = document.getElementById("newsList");
-  list.innerHTML = "";
-
-  news.reverse().forEach(item => {
-    list.innerHTML += `
-      <div class="news">
-        <h3>${item.title}</h3>
-        <p>${item.content}</p>
-        <div class="time">${item.time}</div>
-      </div>
-    `;
-  });
-}
-
-function addNews() {
-  const title = document.getElementById("title").value;
-  const content = document.getElementById("content").value;
-
-  if (!title || !content) return alert("Fill all fields");
-
-  const newItem = {
-    title,
-    content,
-    time: new Date().toLocaleString()
-  };
-
-  news.push(newItem);
-  localStorage.setItem("campusNews", JSON.stringify(news));
-
-  displayNews();
-
-  document.getElementById("title").value = "";
-  document.getElementById("content").value = "";
-}
-
-displayNews();
-</script>
+<footer>
+  © 2026 NISER Campus News | Built by Students
+</footer>
 
 </body>
 </html>
