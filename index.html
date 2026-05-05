@@ -1,10 +1,197 @@
-<div id="menu"></div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DailyNews</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  background: #f4f4f4;
+  transition: 0.3s;
+}
+
+.dark {
+  background: #121212;
+  color: white;
+}
+
+header {
+  background: #111;
+  color: white;
+  padding: 15px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+header h1 {
+  color: #ff3c3c;
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+nav input {
+  padding: 5px;
+  border-radius: 5px;
+  border: none;
+}
+
+button {
+  padding: 6px 10px;
+  border: none;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.container {
+  width: 90%;
+  max-width: 1200px;
+  margin: 20px auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: 0.3s;
+}
+
+.dark .card {
+  background: #1e1e1e;
+}
+
+.card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+}
+
+.card-content {
+  padding: 10px;
+}
+
+.card h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+.card p {
+  font-size: 14px;
+  color: gray;
+}
+
+.dark .card p {
+  color: #bbb;
+}
+
+.card:hover {
+  transform: scale(1.03);
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  background: #111;
+  color: white;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>DailyNews</h1>
+  <nav>
+    <input type="text" id="search" placeholder="Search news...">
+    <button onclick="toggleDark()">🌙</button>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="grid" id="newsContainer"></div>
+</div>
+
+<footer>
+  <p>© 2026 DailyNews</p>
+</footer>
 
 <script>
-fetch("https://methaphur.github.io/messmenu/api/menu")
-  .then(res => res.json())
-  .then(data => {
-    document.getElementById("menu").innerHTML =
-      data.today.join("<br>");
+const news = [
+  {
+    title: "Global Markets See Big Changes",
+    desc: "Stocks are experiencing major fluctuations worldwide.",
+    img: "https://images.unsplash.com/photo-1508385082359-f38ae991e8f2"
+  },
+  {
+    title: "AI is Transforming the Future",
+    desc: "Artificial Intelligence continues to evolve rapidly.",
+    img: "https://images.unsplash.com/photo-1518779578993-ec3579fee39f"
+  },
+  {
+    title: "Sports Championship Ends Dramatically",
+    desc: "An unexpected result shocks fans worldwide.",
+    img: "https://images.unsplash.com/photo-1521412644187-c49fa049e84d"
+  },
+  {
+    title: "New Tech Gadgets Released",
+    desc: "Companies unveil their latest innovations.",
+    img: "https://images.unsplash.com/photo-1519389950473-47ba0277781c"
+  },
+  {
+    title: "Travel Destinations Trending in 2026",
+    desc: "Top places you should visit this year.",
+    img: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee"
+  }
+];
+
+function displayNews(data) {
+  const container = document.getElementById("newsContainer");
+  container.innerHTML = "";
+
+  data.forEach(item => {
+    container.innerHTML += `
+      <div class="card">
+        <img src="${item.img}">
+        <div class="card-content">
+          <h3>${item.title}</h3>
+          <p>${item.desc}</p>
+        </div>
+      </div>
+    `;
   });
+}
+
+displayNews(news);
+
+document.getElementById("search").addEventListener("input", function() {
+  const value = this.value.toLowerCase();
+  const filtered = news.filter(n => n.title.toLowerCase().includes(value));
+  displayNews(filtered);
+});
+
+function toggleDark() {
+  document.body.classList.toggle("dark");
+}
 </script>
+
+</body>
+</html>
