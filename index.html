@@ -3,115 +3,65 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DailyNews</title>
+<title>Campus News</title>
 
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: Arial, sans-serif;
-}
-
 body {
+  font-family: Arial;
+  margin: 0;
   background: #f4f4f4;
-  transition: 0.3s;
-}
-
-.dark {
-  background: #121212;
-  color: white;
 }
 
 header {
-  background: #111;
+  background: #222;
   color: white;
-  padding: 15px 30px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-header h1 {
-  color: #ff3c3c;
-}
-
-nav {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
-nav input {
-  padding: 5px;
-  border-radius: 5px;
-  border: none;
-}
-
-button {
-  padding: 6px 10px;
-  border: none;
-  cursor: pointer;
-  border-radius: 5px;
+  text-align: center;
+  padding: 15px;
 }
 
 .container {
   width: 90%;
-  max-width: 1200px;
+  max-width: 900px;
   margin: 20px auto;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 20px;
-}
-
-.card {
+/* Form */
+.form {
   background: white;
+  padding: 15px;
   border-radius: 10px;
-  overflow: hidden;
-  transition: 0.3s;
+  margin-bottom: 20px;
 }
 
-.dark .card {
-  background: #1e1e1e;
-}
-
-.card img {
+input, textarea {
   width: 100%;
-  height: 150px;
-  object-fit: cover;
+  margin: 5px 0;
+  padding: 8px;
 }
 
-.card-content {
-  padding: 10px;
-}
-
-.card h3 {
-  font-size: 16px;
-  margin-bottom: 10px;
-}
-
-.card p {
-  font-size: 14px;
-  color: gray;
-}
-
-.dark .card p {
-  color: #bbb;
-}
-
-.card:hover {
-  transform: scale(1.03);
-}
-
-footer {
-  text-align: center;
-  padding: 20px;
-  background: #111;
+button {
+  background: #ff3c3c;
   color: white;
-  margin-top: 20px;
+  border: none;
+  padding: 10px;
+  cursor: pointer;
+}
+
+/* News */
+.news {
+  background: white;
+  padding: 15px;
+  border-radius: 10px;
+  margin-bottom: 15px;
+}
+
+.news h3 {
+  margin: 0;
+}
+
+.time {
+  font-size: 12px;
+  color: gray;
 }
 </style>
 </head>
@@ -119,78 +69,64 @@ footer {
 <body>
 
 <header>
-  <h1>DailyNews</h1>
-  <nav>
-    <input type="text" id="search" placeholder="Search news...">
-    <button onclick="toggleDark()">🌙</button>
-  </nav>
+  <h1>📢 Campus News</h1>
 </header>
 
 <div class="container">
-  <div class="grid" id="newsContainer"></div>
+
+  <!-- Submit News -->
+  <div class="form">
+    <h2>Post News</h2>
+    <input type="text" id="title" placeholder="News title">
+    <textarea id="content" placeholder="Write news..."></textarea>
+    <button onclick="addNews()">Post</button>
+  </div>
+
+  <!-- News Feed -->
+  <div id="newsList"></div>
+
 </div>
 
-<footer>
-  <p>© 2026 DailyNews</p>
-</footer>
-
 <script>
-const news = [
-  {
-    title: "Global Markets See Big Changes",
-    desc: "Stocks are experiencing major fluctuations worldwide.",
-    img: "https://images.unsplash.com/photo-1508385082359-f38ae991e8f2"
-  },
-  {
-    title: "AI is Transforming the Future",
-    desc: "Artificial Intelligence continues to evolve rapidly.",
-    img: "https://images.unsplash.com/photo-1518779578993-ec3579fee39f"
-  },
-  {
-    title: "Sports Championship Ends Dramatically",
-    desc: "An unexpected result shocks fans worldwide.",
-    img: "https://images.unsplash.com/photo-1521412644187-c49fa049e84d"
-  },
-  {
-    title: "New Tech Gadgets Released",
-    desc: "Companies unveil their latest innovations.",
-    img: "https://images.unsplash.com/photo-1519389950473-47ba0277781c"
-  },
-  {
-    title: "Travel Destinations Trending in 2026",
-    desc: "Top places you should visit this year.",
-    img: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee"
-  }
-];
+let news = JSON.parse(localStorage.getItem("campusNews")) || [];
 
-function displayNews(data) {
-  const container = document.getElementById("newsContainer");
-  container.innerHTML = "";
+function displayNews() {
+  const list = document.getElementById("newsList");
+  list.innerHTML = "";
 
-  data.forEach(item => {
-    container.innerHTML += `
-      <div class="card">
-        <img src="${item.img}">
-        <div class="card-content">
-          <h3>${item.title}</h3>
-          <p>${item.desc}</p>
-        </div>
+  news.reverse().forEach(item => {
+    list.innerHTML += `
+      <div class="news">
+        <h3>${item.title}</h3>
+        <p>${item.content}</p>
+        <div class="time">${item.time}</div>
       </div>
     `;
   });
 }
 
-displayNews(news);
+function addNews() {
+  const title = document.getElementById("title").value;
+  const content = document.getElementById("content").value;
 
-document.getElementById("search").addEventListener("input", function() {
-  const value = this.value.toLowerCase();
-  const filtered = news.filter(n => n.title.toLowerCase().includes(value));
-  displayNews(filtered);
-});
+  if (!title || !content) return alert("Fill all fields");
 
-function toggleDark() {
-  document.body.classList.toggle("dark");
+  const newItem = {
+    title,
+    content,
+    time: new Date().toLocaleString()
+  };
+
+  news.push(newItem);
+  localStorage.setItem("campusNews", JSON.stringify(news));
+
+  displayNews();
+
+  document.getElementById("title").value = "";
+  document.getElementById("content").value = "";
 }
+
+displayNews();
 </script>
 
 </body>
