@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node server/build.mjs",
-    "test": "node --test games/business/engine.test.mjs server/history.test.mjs"
+    "test": "node --test games/business/engine.test.mjs server/history.test.mjs server/supabase-history.test.mjs",
+    "build:netlify": "node server/build-netlify.mjs"
   }
 }

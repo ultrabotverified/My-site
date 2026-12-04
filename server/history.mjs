@@ -56,18 +56,44 @@ function parseMatch(body) {
   return { players, winners: body.winners };
 }
 
-async function rateLimit(db, request, action, limit, seconds) {
+async function rateLimit(store, identity, action, limit, seconds) {
   const now = Math.floor(Date.now() / 1000);
   const period = Math.floor(now / seconds);
-  const identity = request.headers.get('CF-Connecting-IP') ?? 'local';
-  const digest = hex(await crypto.subtle.digest('SHA-256', encoder.encode(action + ':' + period + ':' + identity)));
-  const expires = (period + 1) * seconds;
-  const row = await db.prepare(
-    'INSERT INTO request_limits(bucket, count, expires_at) VALUES (?, 1, ?) ' +
-    'ON CONFLICT(bucket) DO UPDATE SET count = count + 1 WHERE count < ? RETURNING count'
-  ).bind(digest, expires, limit).first();
-  if (row?.count === 1) await db.prepare('DELETE FROM request_limits WHERE expires_at < ?').bind(now).run();
-  return Boolean(row);
+  const bucket = hex(await crypto.subtle.digest('SHA-256', encoder.encode(action + ':' + period + ':' + identity)));
+  return store.consumeLimit(bucket, (period + 1) * seconds, limit, now);
+}
+
+function d1Store(db) {
+  return {
+    async consumeLimit(bucket, expiry, limit, now) {
+      const row = await db.prepare(
+        'INSERT INTO request_limits(bucket, count, expires_at) VALUES (?, 1, ?) ' +
+        'ON CONFLICT(bucket) DO UPDATE SET count = count + 1 WHERE count < ? RETURNING count'
+      ).bind(bucket, expiry, limit).first();
+      if (row?.count === 1) await db.prepare('DELETE FROM request_limits WHERE expires_at < ?').bind(now).run();
+      return Boolean(row);
+    },
+    credentials: () => db.prepare('SELECT salt, password_hash FROM admin_credentials WHERE id = 1').first(),
+    saveCredentials: (salt, hash) => db.prepare(
+      'INSERT INTO admin_credentials(id, salt, password_hash) VALUES (1, ?, ?) ON CONFLICT(id) DO NOTHING RETURNING id'
+    ).bind(salt, hash).first(),
+    updateMatch: (id, names, visible) => db.prepare(
+      "UPDATE matches SET visible = ?, result = json_set(result, '$.players[0].name', ?, '$.players[1].name', ?, " +
+      "'$.players[2].name', ?, '$.players[3].name', ?) WHERE id = ? RETURNING id"
+    ).bind(Number(visible), ...names, id).first(),
+    async listMatches(time, id, includeHidden) {
+      const rows = await db.prepare(
+        'SELECT id, finished_at, result, visible FROM matches WHERE ' +
+        (includeHidden ? '' : 'visible = 1 AND ') +
+        '(finished_at, id) < (?, ?) ORDER BY finished_at DESC, id DESC LIMIT 21'
+      ).bind(time, id).all();
+      return rows.results.map(row => ({ ...row, result: JSON.parse(row.result) }));
+    },
+    findMatch: id => db.prepare('SELECT id FROM matches WHERE id = ?').bind(id).first(),
+    saveMatch: (id, time, result) => db.prepare(
+      'INSERT INTO matches(id, finished_at, result) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING'
+    ).bind(id, time, JSON.stringify(result)).run(),
+  };
 }
 
 async function hashPassword(password, salt) {
@@ -90,7 +116,6 @@ async function matchesSecret(expected, input) {
   return difference === 0;
 }
 
-const credentials = db => db.prepare('SELECT salt, password_hash FROM admin_credentials WHERE id = 1').first();
 const cookieName = 'city_admin';
 const cookie = (request, value, age) =>
   cookieName + '=' + value + '; HttpOnly; SameSite=Strict; Path=/games/business/; Max-Age=' + age +
@@ -105,16 +130,16 @@ async function authorized(request, account, secret) {
   return matchesSecret(await signature(secret, expiry + ':' + account.password_hash), sig);
 }
 
-async function admin(request, env, name, url) {
-  const { DB, ADMIN_SETUP_TOKEN, ADMIN_SESSION_SECRET } = env;
-  const account = await credentials(DB);
+async function admin(request, env, store, identity, name, url) {
+  const { ADMIN_SETUP_TOKEN, ADMIN_SESSION_SECRET } = env;
+  const account = await store.credentials();
   const authenticated = await authorized(request, account, ADMIN_SESSION_SECRET);
   if (request.method === 'GET' && name === 'state') {
     return json({ authenticated, setupRequired: !account, setupAvailable: Boolean(ADMIN_SETUP_TOKEN && ADMIN_SESSION_SECRET) });
   }
   if (request.method === 'POST' && (name === 'setup' || name === 'login')) {
     if (!ADMIN_SESSION_SECRET) return error('Admin sign-in has not been configured.', 503);
-    if (!await rateLimit(DB, request, 'admin', 8, 900)) return error('Too many attempts. Try again in 15 minutes.', 429);
+    if (!await rateLimit(store, identity, 'admin', 8, 900)) return error('Too many attempts. Try again in 15 minutes.', 429);
     const payload = await readJSON(request);
     const password = payload?.password;
     if (typeof password !== 'string' || password.length > 128 || !password.length) return error('Enter a valid password.', 400);
@@ -125,9 +150,7 @@ async function admin(request, env, name, url) {
       if (password.length < 12) return error('Use at least 12 characters.', 400);
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
       const hash = await hashPassword(password, salt);
-      const saved = await DB.prepare(
-        'INSERT INTO admin_credentials(id, salt, password_hash) VALUES (1, ?, ?) ON CONFLICT(id) DO NOTHING RETURNING id'
-      ).bind(salt, hash).first();
+      const saved = await store.saveCredentials(salt, hash);
       if (!saved) return error('Admin setup is already complete.', 409);
       return signedIn(request, ADMIN_SESSION_SECRET, hash);
     }
@@ -140,7 +163,7 @@ async function admin(request, env, name, url) {
   if (request.method === 'POST' && name === 'logout') {
     return json({}, 200, { 'Set-Cookie': cookie(request, '', 0) });
   }
-  if (request.method === 'GET' && name === 'matches') return listMatches(DB, url, true);
+  if (request.method === 'GET' && name === 'matches') return listMatches(store, url, true);
   if (request.method === 'PATCH' && name.startsWith('matches/')) {
     const id = name.slice('matches/'.length);
     if (!idPattern.test(id)) return error('Invalid match.', 400);
@@ -149,10 +172,7 @@ async function admin(request, env, name, url) {
     if (typeof body?.visible !== 'boolean' || names.length !== 4 || names.some(name => !name)) {
       return error('Provide four valid player names and the visibility setting.', 400);
     }
-    const row = await DB.prepare(
-      "UPDATE matches SET visible = ?, result = json_set(result, '$.players[0].name', ?, '$.players[1].name', ?, " +
-      "'$.players[2].name', ?, '$.players[3].name', ?) WHERE id = ? RETURNING id"
-    ).bind(Number(body.visible), ...names, id).first();
+    const row = await store.updateMatch(id, names, body.visible);
     return row ? json({ id }) : error('Match not found.', 404);
   }
   return error('Not found.', 404);
@@ -164,47 +184,42 @@ async function signedIn(request, secret, hash) {
   return json({ authenticated: true }, 200, { 'Set-Cookie': cookie(request, expiry + '.' + sig, sessionSeconds) });
 }
 
-async function listMatches(db, url, includeHidden = false) {
+async function listMatches(store, url, includeHidden = false) {
   const cursor = url.searchParams.get('before');
   const valid = cursor?.match(/^(\d{13}):([0-9a-f-]{36})$/i);
   if (cursor && (!valid || !idPattern.test(valid[2]))) return error('Invalid page cursor.', 400);
   const time = valid ? Number(valid[1]) : Date.now() + 1;
-  const id = valid ? valid[2] : '';
-  const rows = await db.prepare(
-    'SELECT id, finished_at, result, visible FROM matches WHERE ' +
-    (includeHidden ? '' : 'visible = 1 AND ') +
-    '(finished_at, id) < (?, ?) ORDER BY finished_at DESC, id DESC LIMIT 21'
-  ).bind(time, id).all();
-  const page = rows.results.slice(0, 20);
+  const id = valid ? valid[2] : '00000000-0000-0000-0000-000000000000';
+  const rows = await store.listMatches(time, id, includeHidden);
+  const page = rows.slice(0, 20);
   const last = page.at(-1);
   return json({
     matches: page.map(row => ({
-      id: row.id, finishedAt: row.finished_at, ...JSON.parse(row.result),
+      id: row.id, finishedAt: row.finished_at, ...row.result,
       ...(includeHidden ? { visible: Boolean(row.visible) } : {}),
     })),
-    next: rows.results.length > page.length ? last.finished_at + ':' + last.id : null,
+    next: rows.length > page.length ? last.finished_at + ':' + last.id : null,
   });
 }
 
-export async function historyAPI(request, env) {
+export async function historyAPI(request, env, identity = request.headers.get('CF-Connecting-IP') ?? 'local') {
   const url = new URL(request.url);
   const name = url.pathname.slice('/games/business/api/'.length);
-  if (!env.DB) return error('Match history is unavailable.', 503);
+  const store = env.HISTORY_STORE ?? (env.DB && d1Store(env.DB));
+  if (!store) return error('Match history is unavailable.', 503);
   if (!['GET', 'HEAD'].includes(request.method)) {
     if (request.headers.get('Origin') !== url.origin) return error('Request origin denied.', 403);
   }
-  if (name.startsWith('admin/')) return admin(request, env, name.slice('admin/'.length), url);
+  if (name.startsWith('admin/')) return admin(request, env, store, identity, name.slice('admin/'.length), url);
   if (name !== 'matches') return error('Not found.', 404);
-  if (request.method === 'GET') return listMatches(env.DB, url);
+  if (request.method === 'GET') return listMatches(store, url);
   if (request.method !== 'POST') return error('Method not allowed.', 405);
   const payload = await readJSON(request);
   const result = parseMatch(payload);
   if (!result) return error('Invalid match result.', 400);
-  const existing = await env.DB.prepare('SELECT id FROM matches WHERE id = ?').bind(payload.id).first();
+  const existing = await store.findMatch(payload.id);
   if (existing) return json({ id: existing.id });
-  if (!await rateLimit(env.DB, request, 'matches', 20, 3600)) return error('Too many submissions. Try again later.', 429);
-  await env.DB.prepare(
-    'INSERT INTO matches(id, finished_at, result) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING'
-  ).bind(payload.id, Date.now(), JSON.stringify(result)).run();
+  if (!await rateLimit(store, identity, 'matches', 20, 3600)) return error('Too many submissions. Try again later.', 429);
+  await store.saveMatch(payload.id, Date.now(), result);
   return json({ id: payload.id }, 201);
 }
