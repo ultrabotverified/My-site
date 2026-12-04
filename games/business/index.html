@@ -25,18 +25,14 @@
       <section class="board-wrap" aria-label="City Exchange board">
         <div id="board" class="board">
           <div class="center">
-            <div class="board-guide chance-guide">
-              <strong>Chance</strong>
-              <span>Trade events · totals 2–12</span>
-            </div>
-            <div class="board-guide community-guide">
-              <strong>Community Chest</strong>
-              <span>Civic events · totals 2–12</span>
-            </div>
             <div class="center-content">
               <p class="board-title" aria-hidden="true">City Exchange</p>
               <div id="dice" class="dice" role="img" aria-label="Dice showing 1 and 1"><span>⚀</span><span>⚀</span></div>
               <p id="roll-total">Ready to roll</p>
+            </div>
+            <div class="board-events" aria-label="Dice outcomes">
+              <section class="board-events-panel" id="even-events" aria-label="Even dice totals" tabindex="0"></section>
+              <section class="board-events-panel" id="odd-events" aria-label="Odd dice totals" tabindex="0"></section>
             </div>
           </div>
         </div>
@@ -47,6 +43,10 @@
           <h2 id="turn-title">Current turn</h2>
           <p id="message" aria-live="polite"></p>
           <div id="actions"></div>
+        </section>
+        <section class="panel bank-panel">
+          <h2>Bank</h2>
+          <div id="bank-actions"></div>
         </section>
         <section class="panel">
           <h2>Players</h2>
@@ -78,12 +78,13 @@
     <ul>
       <li>Start with ₹8,500. Roll two dice and move clockwise. Collect ₹2,000 when you pass or land on Start.</li>
       <li>Buy an unowned city or send it to auction. Services can also be bought or auctioned and charge fixed rent. Every solvent player may bid. Passing removes you from that auction.</li>
-      <li>After resolving your roll, spend half the city price (rounded up to the nearest ₹50) per build. Build three houses before upgrading to a hotel.</li>
+      <li>After resolving your roll, spend half the city price (rounded up to the nearest ₹50) per build. Choose a target of one, two, or three houses or a hotel. You pay for every step needed to reach the target.</li>
       <li>Red cities cost the least and gain the most rent from building. Gold and green are in between. Blue cities have the highest base rent and the smallest building bonuses. Owning all five of a color doubles their base rent.</li>
-      <li>Use the two-dice total that brought you to Chance or Community Chest. Look up that total below and apply its outcome.</li>
+      <li>Use the two-dice total that brought you to Chance or Community Chest. Look up even totals on the left of the board and odd totals on the right.</li>
       <li>Rest House and Jail each cost you your next turn. The Club charges ₹300. Income Tax costs ₹100 per owned city or service. Wealth Tax costs ₹50 per house and ₹100 per hotel.</li>
-      <li>If you can’t pay, your cities and buildings go to the creditor. For bank charges, cities return to the market and their buildings are cleared.</li>
-      <li>The last solvent player wins. After 20 rounds, highest net worth wins. Net worth combines cash and the original value of cities and buildings.</li>
+      <li>The bank lends ₹1,000, ₹2,500, or ₹4,000, due before your turn in 1, 2, or 3 rounds respectively. Repay the full amount plus 10% at once. You can auction a city or service to raise cash. Buildings stay with an auctioned city.</li>
+      <li>If you declare bankruptcy, your cities and buildings go to the creditor. For bank charges, cities return to the market and their buildings are cleared.</li>
+      <li>The last solvent player wins. After 20 rounds, highest net worth wins. Net worth combines cash and the original value of cities and buildings, minus outstanding loans.</li>
     </ul>
     <details class="event-list"><summary>Chance outcomes</summary><ul id="chance-outcomes"></ul></details>
     <details class="event-list"><summary>Community Chest outcomes</summary><ul id="community-outcomes"></ul></details>

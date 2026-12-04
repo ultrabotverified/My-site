@@ -47,6 +47,8 @@ export const groups = {
 };
 export const rounds = 20;
 export const salary = 2000;
+export const loanPlans = [{ cash: 1000, rounds: 1 }, { cash: 2500, rounds: 2 }, { cash: 4000, rounds: 3 }]
+  .map(plan => ({ ...plan, repayment: Math.round(plan.cash * 1.1) }));
 export const openingCash = 8500;
 export const clubFee = 300;
 const increment = 100;
@@ -106,13 +108,13 @@ export function newGame(humans) {
   return {
     players: names.map((name, id) => ({
       name: humans === 1 || id >= humans ? name : 'Player ' + (id + 1),
-      cpu: id >= humans, cash: openingCash, position: 0, out: false, skip: null,
+      cpu: id >= humans, cash: openingCash, position: 0, out: false, skip: null, loan: null,
     })),
     owners: board.map(() => null),
     levels: board.map(() => 0),
     turn: 0, round: 1, phase: 'roll', dice: [1, 1], log: [],
     message: 'Roll the dice to start your first turn.',
-    auction: null, winners: [],
+    auction: null, debt: null, winners: [],
   };
 }
 
@@ -132,21 +134,24 @@ export function buildingCost(index) {
   return Math.ceil(board[index].price / 100) * 50;
 }
 
-export function canBuild(game, index) {
-  return game.phase === 'end' && !game.players[game.turn].out && game.owners[index] === game.turn && !board[index].service &&
-    game.levels[index] < 4 && game.players[game.turn].cash >= buildingCost(index);
+export function canBuild(game, index, target = game.levels[index] + 1) {
+  const level = game.levels[index];
+  return game.phase === 'end' && !game.players[game.turn].out && game.owners[index] === game.turn &&
+    !board[index].service && Number.isInteger(target) && target > level && target <= 4 &&
+    game.players[game.turn].cash >= (target - level) * buildingCost(index);
 }
 
-export function build(game, index) {
-  if (!canBuild(game, index)) return;
+export function build(game, index, target = game.levels[index] + 1) {
+  if (!canBuild(game, index, target)) return;
   const player = game.players[game.turn];
-  player.cash -= buildingCost(index);
-  const level = ++game.levels[index];
-  report(game, player.name + ' built a ' + (level === 4 ? 'hotel' : 'house') + ' in ' + board[index].name + '.');
+  player.cash -= (target - game.levels[index]) * buildingCost(index);
+  game.levels[index] = target;
+  report(game, player.name + ' developed ' + board[index].name + ' to ' +
+    (target === 4 ? 'a hotel' : target + (target === 1 ? ' house' : ' houses')) + '.');
 }
 
 export function netWorth(game, id) {
-  return game.players[id].cash + board.reduce((total, tile, index) =>
+  return game.players[id].cash - (game.players[id].loan?.repayment ?? 0) + board.reduce((total, tile, index) =>
     total + (game.owners[index] === id ? tile.price + game.levels[index] * buildingCost(index) : 0), 0);
 }
 
@@ -161,12 +166,75 @@ function finish(game) {
     : names.join(' and ') + ' tie with ' + money(top) + ' each.');
 }
 
+export function canBorrow(game) {
+  const player = game.players[game.turn];
+  return !player.out && !player.loan && ['roll', 'property', 'end', 'debt'].includes(game.phase);
+}
+
+export function borrow(game, principal) {
+  const plan = loanPlans.find(option => option.cash === principal);
+  if (!plan || !canBorrow(game)) return;
+  const player = game.players[game.turn];
+  player.loan = { repayment: plan.repayment, due: game.round + plan.rounds };
+  player.cash += plan.cash;
+  report(game, player.name + ' borrowed ' + money(plan.cash) +
+    ' and owes ' + money(plan.repayment) + ' in round ' + player.loan.due + '.');
+}
+
+export function repayLoan(game) {
+  const player = game.players[game.turn];
+  if (!player.loan || ['auction', 'finished'].includes(game.phase) ||
+      (game.debt && !game.debt.repayment) || player.cash < player.loan.repayment) return;
+  player.cash -= player.loan.repayment;
+  const paid = player.loan.repayment;
+  player.loan = null;
+  if (game.debt?.repayment) {
+    game.debt = null;
+    beginTurn(game);
+  }
+  report(game, player.name + ' repaid ' + money(paid) + ' to the bank.');
+}
+
 function charge(game, amount, creditor = null) {
   const player = game.players[game.turn];
+  if (player.cash < amount) {
+    game.debt = { amount, creditor, repayment: false, auctions: [] };
+    game.phase = 'debt';
+    report(game, player.name + ' must raise ' + money(amount - player.cash) + ' to cover the payment.');
+    return;
+  }
+  player.cash -= amount;
+  if (creditor !== null) game.players[creditor].cash += amount;
+}
+
+export function settleDebt(game) {
+  if (game.phase !== 'debt') return;
+  const { amount, creditor, repayment } = game.debt;
+  if (game.players[game.turn].cash < amount) return;
+  if (repayment) {
+    repayLoan(game);
+    return;
+  }
+  game.debt = null;
+  game.phase = 'end';
+  charge(game, amount, creditor);
+  report(game, game.players[game.turn].name + ' settled the ' + money(amount) + ' payment.');
+}
+
+export function defaultDebt(game) {
+  if (game.phase !== 'debt') return;
+  const { amount, creditor } = game.debt;
+  const player = game.players[game.turn];
+  if (player.cash >= amount) {
+    settleDebt(game);
+    return;
+  }
+  game.debt = null;
+  game.phase = 'end';
+  player.loan = null;
   const paid = Math.min(player.cash, amount);
   player.cash -= paid;
   if (creditor !== null) game.players[creditor].cash += paid;
-  if (paid === amount) return;
   player.out = true;
   game.owners.forEach((owner, index) => {
     if (owner !== game.turn) return;
@@ -247,12 +315,33 @@ export function buy(game) {
 
 export function startAuction(game) {
   if (game.phase !== 'property') return;
-  game.phase = 'auction';
+  openAuction(game, game.players[game.turn].position, null, 'end');
+}
+
+export function saleAssets(game) {
+  const player = game.players[game.turn];
+  if (player.out || !['roll', 'property', 'end', 'debt'].includes(game.phase)) return [];
+  return board.flatMap((tile, index) => game.owners[index] === game.turn &&
+    !game.debt?.auctions.includes(index) ? [index] : []);
+}
+
+export function auctionAsset(game, index) {
+  if (!saleAssets(game).includes(index)) return;
+  game.debt?.auctions.push(index);
+  openAuction(game, index, game.turn, game.phase);
+}
+
+function openAuction(game, index, seller, resume) {
+  const bidder = game.players.findIndex((player, id) =>
+    id !== seller && !player.out && id > game.turn);
   game.auction = {
-    index: game.players[game.turn].position, bidder: game.turn,
-    leader: null, high: 0, passed: [],
+    index, bidder: seller === null ? game.turn : (bidder >= 0 ? bidder :
+      game.players.findIndex((player, id) => id !== seller && !player.out)),
+    leader: null, high: 0, passed: [], seller, resume,
   };
-  report(game, board[game.auction.index].name + ' is up for auction.');
+  game.phase = 'auction';
+  report(game, board[index].name + ' is up for auction.');
+
 }
 
 export function minimumBid(game) {
@@ -273,16 +362,22 @@ export function auctionAction(game, amount) {
   }
   for (let offset = 1; offset <= game.players.length; offset++) {
     const id = (auction.bidder + offset) % game.players.length;
-    if (!game.players[id].out && !auction.passed.includes(id) && id !== auction.leader) {
+    if (id !== auction.seller && !game.players[id].out && !auction.passed.includes(id) && id !== auction.leader) {
       auction.bidder = id;
       return;
     }
   }
+  game.phase = auction.resume;
   if (auction.leader === null) {
-    game.phase = 'end';
     report(game, board[auction.index].name + ' received no bids.');
-  } else {
+  } else if (auction.seller === null) {
     acquire(game, auction.leader, auction.index, auction.high);
+  } else {
+    game.players[auction.leader].cash -= auction.high;
+    game.players[auction.seller].cash += auction.high;
+    game.owners[auction.index] = auction.leader;
+    report(game, game.players[auction.leader].name + ' bought ' + board[auction.index].name +
+      ' from ' + game.players[auction.seller].name + ' for ' + money(auction.high) + '.');
   }
   game.auction = null;
 }
@@ -302,6 +397,17 @@ export function endTurn(game) {
     }
   } while (game.players[game.turn].out);
   const player = game.players[game.turn];
+  if (player.loan?.due <= game.round) {
+    game.debt = { amount: player.loan.repayment, creditor: null, repayment: true, auctions: [] };
+    game.phase = 'debt';
+    report(game, player.name + ' owes the bank ' + money(player.loan.repayment) + ' before playing this round.');
+    return;
+  }
+  beginTurn(game);
+}
+
+function beginTurn(game) {
+  const player = game.players[game.turn];
   if (player.skip) {
     game.phase = 'skip';
     report(game, player.name + ' misses this turn at ' + player.skip + '.');
@@ -316,7 +422,8 @@ export function computerOffer(game, id, index) {
   const player = game.players[id];
   const tile = board[index];
   const partner = !tile.service && board.some((other, i) => other.district === tile.district && game.owners[i] === id);
-  return Math.min(player.cash - (partner ? 500 : 1000), Math.floor(tile.price * (partner ? 1.15 : 1)));
+  const improvements = game.levels[index] * buildingCost(index);
+  return Math.min(player.cash - (partner ? 500 : 1000), Math.floor((tile.price + improvements) * (partner ? 1.15 : 1)));
 }
 
 export function computerBuild(game) {
@@ -325,4 +432,15 @@ export function computerBuild(game) {
     .filter(({ index }) => canBuild(game, index) && player.cash - buildingCost(index) >= 1800)
     .sort((a, b) => b.group.houseRent / buildingCost(b.index) - a.group.houseRent / buildingCost(a.index));
   if (options.length) build(game, options[0].index);
+}
+
+export function computerFinance(game) {
+  const player = game.players[game.turn];
+  const shortage = game.debt.amount - player.cash;
+  const loan = loanPlans.find(plan => plan.cash >= shortage) ?? loanPlans.at(-1);
+  const [asset] = saleAssets(game);
+  if (shortage <= 0) settleDebt(game);
+  else if (canBorrow(game) && loan.cash >= shortage) borrow(game, loan.cash);
+  else if (asset !== undefined) auctionAsset(game, asset);
+  else defaultDebt(game);
 }

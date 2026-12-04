@@ -4,6 +4,7 @@ import {
   board, newGame, roll, buy, rentAt, startAuction, auctionAction,
   minimumBid, endTurn, computerOffer, computerBuild, rounds,
   openingCash, clubFee, salary, build, buildingCost, netWorth, diceEvent, taxDue,
+  borrow, settleDebt, defaultDebt, auctionAsset, computerFinance, loanPlans,
 } from './engine.mjs';
 
 test('a local player buys a property and collects double rent for a complete district', () => {
@@ -64,6 +65,7 @@ test('passing Start pays income and an odd Chance roll can bankrupt a player', (
   game.players[1].cash = 10;
   game.owners[2] = 1;
   roll(game, [1, 2]);
+  defaultDebt(game);
   assert.equal(game.players[1].out, true);
   assert.equal(game.owners[2], null);
 });
@@ -75,6 +77,7 @@ test('bankruptcy transfers property and can end the game immediately', () => {
   game.owners[2] = 1;
   game.owners[1] = 0;
   roll(game, [1, 1]);
+  defaultDebt(game);
   assert.equal(game.owners[1], 1);
   assert.equal(game.players[1].cash, openingCash + 5);
   assert.deepEqual(game.winners, [1]);
@@ -110,7 +113,8 @@ test('computer players complete 100 matches with consistent ownership and balanc
         const { bidder, index } = game.auction;
         const bid = minimumBid(game);
         auctionAction(game, bid <= computerOffer(game, bidder, index) ? bid : null);
-      } else {
+      } else if (game.phase === 'debt') computerFinance(game);
+      else {
         if (game.phase === 'end') computerBuild(game);
         endTurn(game);
       }
@@ -225,4 +229,79 @@ test('the expanded board has twenty cities, six services, and four evenly spaced
   build(game, metro);
   assert.equal(game.levels[metro], 0);
   assert.equal(rentAt(game, metro), board[metro].rent);
+});
+
+test('loans mature after one, two, or three rounds and are deducted from net worth', () => {
+  for (const plan of loanPlans) {
+    const game = newGame(4);
+    borrow(game, plan.cash);
+    assert.equal(netWorth(game, 0), openingCash + plan.cash - plan.repayment);
+    borrow(game, 1000);
+    assert.equal(game.players[0].cash, openingCash + plan.cash);
+    game.round = plan.rounds;
+    game.turn = 3;
+    game.phase = 'end';
+    endTurn(game);
+    assert.equal(game.phase, 'debt');
+    assert.equal(game.debt.amount, plan.repayment);
+    settleDebt(game);
+    assert.equal(game.phase, 'roll');
+    assert.equal(game.players[0].loan, null);
+  }
+});
+
+test('a player can auction a developed city and repay a loan when short of cash', () => {
+  const game = newGame(4);
+  borrow(game, 1000);
+  game.owners[1] = 0;
+  game.levels[1] = 3;
+  game.players[0].cash = 100;
+  game.turn = 3;
+  game.phase = 'end';
+  endTurn(game);
+  auctionAsset(game, 1);
+  assert.equal(game.auction.bidder, 1);
+  auctionAction(game, 1050);
+  auctionAction(game, null);
+  auctionAction(game, null);
+  assert.equal(game.phase, 'debt');
+  assert.equal(game.owners[1], 1);
+  assert.equal(game.levels[1], 3);
+  assert.equal(game.players[0].cash, 1150);
+  settleDebt(game);
+  assert.equal(game.players[0].cash, 50);
+  assert.equal(game.phase, 'roll');
+});
+
+test('borrowing covers immediate rent and a failed asset auction keeps the property', () => {
+  const game = newGame(4);
+  game.players[0].cash = 5;
+  game.owners[2] = 1;
+  game.owners[1] = 0;
+  roll(game, [1, 1]);
+  auctionAsset(game, 1);
+  for (let id = 1; id <= 3; id++) {
+    assert.equal(game.auction.bidder, id);
+    auctionAction(game, null);
+  }
+  assert.equal(game.owners[1], 0);
+  borrow(game, 1000);
+  settleDebt(game);
+  assert.equal(game.players[0].cash, 885);
+  assert.equal(game.players[1].cash, openingCash + 120);
+  assert.equal(game.phase, 'end');
+});
+
+test('players can choose a target development and pay for each intermediate step', () => {
+  const game = newGame(4);
+  roll(game, [1, 1]);
+  buy(game);
+  const cash = game.players[0].cash;
+  build(game, 2, 3);
+  assert.equal(game.levels[2], 3);
+  assert.equal(game.players[0].cash, cash - 3 * buildingCost(2));
+  build(game, 2, 4);
+  build(game, 2, 2);
+  assert.equal(game.levels[2], 4);
+  assert.equal(game.players[0].cash, cash - 4 * buildingCost(2));
 });

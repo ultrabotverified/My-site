@@ -57,8 +57,8 @@ h1 { font-size: clamp(2.1rem, 5vw, 3.5rem); margin: 0; line-height: 1; letter-sp
 .board-wrap { padding: .65rem; }
 .board {
   display: grid;
-  grid-template: repeat(10, minmax(3.65rem, 1fr)) / repeat(10, minmax(0, 1fr));
-  aspect-ratio: 1.12;
+  grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr));
+  aspect-ratio: 1;
   gap: .28rem;
   isolation: isolate;
 }
@@ -171,7 +171,6 @@ dialog li { margin-bottom: .55rem; }
   .layout { grid-template-columns: minmax(0, 1fr); }
   .sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .turn-panel { grid-column: 1 / -1; }
-  .board { aspect-ratio: 1.12; }
 }
 @media (max-width: 580px) {
   .topbar { padding-inline: .65rem; }
@@ -180,7 +179,6 @@ dialog li { margin-bottom: .55rem; }
   .intro { align-items: start; }
   .round { font-size: .77rem; padding: .35rem; }
   .board-wrap { padding: .3rem; }
-  .board { gap: .16rem; aspect-ratio: auto; grid-template-rows: repeat(10, minmax(3rem, auto)); }
   .tile { padding: .16rem .12rem; }
   .tile-name { font-size: .66rem; }
   .tile-meta { font-size: .62rem; }
@@ -274,22 +272,6 @@ dialog { max-height: 85dvh; }
   letter-spacing: -.035em;
   text-shadow: 0 2px #122f59;
 }
-.board-guide {
-  position: absolute;
-  display: grid;
-  gap: .15rem;
-  max-width: calc(100% - 1.2rem);
-  padding: .3rem .55rem;
-  color: #29314b;
-  background: #f9dfa0;
-  border: 1px solid #fff0c0;
-  border-radius: .2rem;
-  font-size: clamp(.56rem, 1.1vw, .8rem);
-  line-height: 1.15;
-}
-.board-guide strong { color: #782e39; }
-.chance-guide { inset: .75rem auto auto .75rem; }
-.community-guide { inset: auto .75rem .75rem auto; }
 .tile {
   border-radius: .14rem;
   border-color: #8da2bb;
@@ -329,9 +311,6 @@ dialog { max-height: 85dvh; }
 }
 @media (max-width: 580px) {
   .board { border-width: 2px; padding: 1px; gap: 1px; }
-  .board-guide { padding: .22rem .33rem; }
-  .chance-guide { inset: .45rem auto auto .45rem; }
-  .community-guide { inset: auto .45rem .45rem auto; }
   .center::before { inset: .22rem; }
 }
 
@@ -345,3 +324,103 @@ dialog { max-height: 85dvh; }
 .event-list { margin-bottom: .65rem; }
 .event-list summary { cursor: pointer; font-weight: 650; }
 .event-list ul { margin-bottom: .5rem; padding-left: 1.2rem; }
+
+.center {
+  grid-template-rows: auto minmax(0, 1fr);
+  place-items: stretch;
+  gap: .5rem;
+  padding: .65rem;
+}
+.center-content { text-align: center; min-width: 0; }
+.board-title { margin-bottom: .4rem; font-size: clamp(.9rem, 2.9vw, 2.25rem); }
+.dice span { width: clamp(1.55rem, 5vw, 2.9rem); font-size: clamp(1.25rem, 4vw, 2.35rem); }
+#roll-total { margin: .4rem 0 0; font-size: .85rem; }
+.board-events {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem;
+  min-height: 0;
+}
+.board-events-panel {
+  border: 1px solid #ffebae;
+  border-radius: .25rem;
+  background: #fff2cc;
+  color: #26344b;
+  padding: .35rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color-scheme: light;
+  font-size: clamp(.61rem, 1.12vw, .78rem);
+}
+.board-events-panel h3 { font-size: 1em; margin: .3em 0 .14em; color: #803045; }
+.board-events-panel ul { list-style: none; margin: 0; padding: 0; }
+.board-events-panel li {
+  display: grid;
+  grid-template-columns: 1.3em minmax(0, 1fr) auto;
+  gap: .25em;
+  border-top: 1px solid #e5d3a4;
+  padding: .1em 0;
+  line-height: 1.2;
+}
+.board-events-panel b { text-align: right; }
+.buildings {
+  grid-area: 2 / 1;
+  z-index: 1;
+  align-self: start;
+  display: flex;
+  gap: 1px;
+  pointer-events: none;
+  padding-top: 1px;
+}
+.house-marker, .hotel-marker, .building-owner {
+  display: grid;
+  place-items: center;
+  color: #142438;
+  background: var(--building-color);
+  font-size: .64rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.house-marker {
+  width: clamp(.35rem, 1.4vw, .85rem);
+  height: .7rem;
+  clip-path: polygon(50% 0, 100% 45%, 85% 45%, 85% 100%, 15% 100%, 15% 45%, 0 45%);
+  background: linear-gradient(90deg, #172941 0 9%, var(--building-color) 9% 91%, #172941 91%);
+}
+.hotel-marker { min-width: .8rem; border: 1px solid #142438; border-radius: 2px; }
+.building-owner { border-radius: 50%; min-width: .65rem; min-height: .65rem; border: 1px solid #142438; }
+.bank-form { display: flex; gap: .35rem; margin-top: .55rem; }
+.bank-form select { flex: 1; min-width: 0; }
+#bank-actions p { margin: .45rem 0; }
+.bank-due { color: #fbd687; }
+@media (max-width: 580px) {
+  .center { padding: .35rem; gap: .28rem; }
+  .board-events { gap: .25rem; }
+  .board-events-panel { padding: .2rem; }
+  .board-events-panel li { grid-template-columns: 1.15em minmax(0, 1fr); }
+  .board-events-panel .event-name { grid-column: 2; grid-row: 2; }
+  .board-events-panel b { text-align: left; }
+  .house-marker { height: .52rem; }
+  .building-owner { min-width: .52rem; min-height: .52rem; font-size: .5rem; }
+}
+
+@media (max-width: 580px) {
+  .board .tile-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .board .tile:has(.city-art) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 0;
+    padding-bottom: 1px;
+  }
+  .board .tile:has(.city-art) .tile-name { padding-block: 0; }
+  .board .tile:has(.city-art) .city-art { min-height: 0; }
+}
+
+.sidebar, .sidebar .panel { min-width: 0; }
+.tile > .city-art { min-width: 0; min-height: 0; }

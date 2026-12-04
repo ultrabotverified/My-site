@@ -2,6 +2,7 @@ import {
   board, rounds, money, newGame, rentAt, roll, buy, startAuction,
   minimumBid, auctionAction, endTurn, computerOffer, clubFee, salary, netWorth,
   buildingCost, canBuild, build, computerBuild, groups, eventTables, taxes, taxDue,
+  loanPlans, canBorrow, borrow, repayLoan, saleAssets, auctionAsset, settleDebt, defaultDebt, computerFinance,
 } from './engine.mjs';
 import { cityArt } from './city-art.mjs';
 
@@ -42,15 +43,17 @@ const tiles = board.map((tile, index) => {
   const title = node('span', 'tile-name', tile.name);
   const meta = node('span', 'tile-meta', tile.price ? money(tile.price) : symbols[tile.type]);
   const tokens = node('span', 'tokens');
+  const buildings = node('span', 'buildings');
+  buildings.setAttribute('aria-hidden', 'true');
   button.append(title);
   if (tile.price) button.append(cityArt(tile));
-  button.append(meta, tokens);
+  button.append(meta, tokens, buildings);
   button.addEventListener('click', () => {
     inspected = index;
     describeTile();
   });
   $('board').append(button);
-  return { button, meta, tokens };
+  return { button, meta, tokens, buildings };
 });
 
 function describeTile() {
@@ -62,8 +65,8 @@ function describeTile() {
   const owner = game.owners[inspected];
   const effects = {
     start: 'Collect ' + money(salary) + ' when you pass or land here.',
-    chance: 'Your landing total selects a trade event. See How to play for all outcomes.',
-    community: 'Your landing total selects a community event. See How to play for all outcomes.',
+    chance: 'Find your landing total in the Chance list inside the board.',
+    community: 'Find your landing total in the Community Chest list inside the board.',
     jail: 'Miss your next turn.', rest: 'Take a break and miss your next turn.',
     club: 'Pay a ' + money(clubFee) + ' entry fee.',
     income: 'Pay ' + money(taxes.deed) + ' for each owned city or service.',
@@ -92,16 +95,21 @@ function describeTile() {
 
 function renderBoard() {
   board.forEach((tile, index) => {
-    const { button, meta, tokens } = tiles[index];
+    const { button, meta, tokens, buildings } = tiles[index];
     const owner = game.owners[index];
     const positionOf = (player, id) => id === game.turn && movingTo !== null ? movingTo : player.position;
     const present = game.players.flatMap((player, id) => positionOf(player, id) === index && !player.out ? [id] : []);
     button.classList.toggle('current', positionOf(game.players[game.turn], game.turn) === index && game.phase !== 'finished');
     button.style.setProperty('--owner', owner === null ? 'transparent' : colors[owner]);
-    if (tile.price) {
-      const level = game.levels[index];
-      meta.textContent = owner === null ? money(tile.price) : money(rentAt(game, index)) +
-        (level === 4 ? ' · H' : level ? ' · ' + level + '⌂' : '');
+    const level = game.levels[index];
+    if (tile.price) meta.textContent = owner === null ? money(tile.price) : money(rentAt(game, index));
+    buildings.replaceChildren();
+    if (level && owner !== null) {
+      buildings.style.setProperty('--building-color', colors[owner]);
+      for (let count = 0; count < (level === 4 ? 1 : level); count++) {
+        buildings.append(node('span', level === 4 ? 'hotel-marker' : 'house-marker', level === 4 ? 'H' : ''));
+      }
+      buildings.append(node('span', 'building-owner', String(owner + 1)));
     }
     tokens.replaceChildren(...present.map(id => {
       const token = node('span', 'token', String(id + 1));
@@ -112,6 +120,7 @@ function renderBoard() {
     }));
     button.setAttribute('aria-label', [tile.name,
       tile.price && (owner === null ? money(tile.price) : 'owned by ' + game.players[owner].name),
+      level ? (level === 4 ? 'hotel' : level + (level === 1 ? ' house' : ' houses')) : '',
       present.length && present.map(id => game.players[id].name).join(', '),
     ].filter(Boolean).join(', '));
   });
@@ -128,6 +137,7 @@ function renderPlayers() {
     const properties = game.owners.filter(owner => owner === id).length;
     details.append(node('strong', '', player.name), node('small', '', player.out ? 'Bankrupt' :
       (player.cpu ? 'CPU' : 'Local') + ' · ' + properties + (properties === 1 ? ' property' : ' properties')));
+    if (player.loan) details.append(node('small', '', 'Owes ' + money(player.loan.repayment) + ' in round ' + player.loan.due));
     row.append(token, details, node('strong', 'balance', money(game.phase === 'finished' ? netWorth(game, id) : player.cash)));
     return row;
   }));
@@ -165,6 +175,9 @@ function renderActions() {
       control('Buy for ' + money(price), 'primary', () => buy(game), player.cash < price),
       control('Start auction', 'outline', () => startAuction(game)),
     );
+  } else if (game.phase === 'debt') {
+    actions.append(control(game.debt.repayment ? 'Repay bank' : 'Settle payment', 'primary',
+      () => settleDebt(game), player.cash < game.debt.amount));
   } else if (game.phase === 'auction') {
     const min = minimumBid(game);
     const auction = game.auction;
@@ -194,19 +207,71 @@ function renderActions() {
       picker.setAttribute('aria-label', 'City to develop');
       for (const index of buildable) {
         const level = game.levels[index];
-        const option = node('option', '', board[index].name + ' · ' +
-          (level === 3 ? 'Hotel' : 'House ' + (level + 1)) + ' · ' + money(buildingCost(index)));
-        option.value = index;
-        picker.append(option);
+        for (let target = level + 1; canBuild(game, index, target); target++) {
+          const option = node('option', '', board[index].name + ' · ' +
+            (target === 4 ? 'Hotel' : target + (target === 1 ? ' house' : ' houses')) +
+            ' · ' + money((target - level) * buildingCost(index)));
+          option.value = index + ':' + target;
+          picker.append(option);
+        }
       }
-      if (buildable.includes(inspected)) picker.value = inspected;
+      if (buildable.includes(inspected)) picker.value = inspected + ':' + (game.levels[inspected] + 1);
       form.append(picker, control('Build', 'outline', () => {
-        inspected = Number(picker.value);
-        build(game, inspected);
+        const [index, target] = picker.value.split(':').map(Number);
+        inspected = index;
+        build(game, index, target);
       }));
       actions.append(form);
     }
     actions.append(control('End turn', 'primary', () => endTurn(game)));
+  }
+}
+
+function renderBank() {
+  const actions = $('bank-actions');
+  actions.replaceChildren();
+  const player = game.players[game.turn];
+  if (game.phase === 'finished') return;
+  const available = !rolling && !player.cpu && game.phase !== 'auction' && !player.out;
+  const loan = player.loan;
+  if (loan) {
+    actions.append(node('p', '', player.name + ' owes ' + money(loan.repayment) + ' in round ' + loan.due + '.'));
+    if (available && game.phase !== 'debt') {
+      actions.append(control('Repay early', 'outline', () => repayLoan(game), player.cash < loan.repayment));
+    }
+  }
+  if (game.phase === 'debt') {
+    actions.append(node('p', 'bank-due', 'Due now ' + money(game.debt.amount) + ' · Cash ' + money(player.cash)));
+  }
+  if (!available) return;
+  if (canBorrow(game)) {
+    const choices = node('div', 'bank-form');
+    const picker = node('select', '');
+    picker.setAttribute('aria-label', 'Loan amount and term');
+    for (const plan of loanPlans) {
+      const option = node('option', '', money(plan.cash) + ' · ' + plan.rounds +
+        (plan.rounds === 1 ? ' round' : ' rounds') + ' · repay ' + money(plan.repayment));
+      option.value = plan.cash;
+      picker.append(option);
+    }
+    choices.append(picker, control('Borrow', 'outline', () => borrow(game, Number(picker.value))));
+    actions.append(choices);
+  }
+  const assets = saleAssets(game);
+  if (assets.length) {
+    const choices = node('div', 'bank-form');
+    const picker = node('select', '');
+    picker.setAttribute('aria-label', 'Asset to auction');
+    for (const index of assets) {
+      const option = node('option', '', board[index].name);
+      option.value = index;
+      picker.append(option);
+    }
+    choices.append(picker, control('Auction asset', 'outline', () => auctionAsset(game, Number(picker.value))));
+    actions.append(choices);
+  }
+  if (game.phase === 'debt' && player.cash < game.debt.amount) {
+    actions.append(control('Declare bankruptcy', 'quiet', () => defaultDebt(game)));
   }
 }
 
@@ -216,11 +281,13 @@ function render() {
   $('turn-title').textContent = game.phase === 'finished' ? 'Final standings' :
     game.phase === 'auction' ? 'Auction · ' + player.name : player.name + ' · Turn';
   $('message').textContent = game.phase === 'auction'
-    ? board[game.auction.index].name + ' · ' + money(player.cash) + ' available'
+    ? board[game.auction.index].name + (game.auction.seller === null ? '' :
+      ' · Seller ' + game.players[game.auction.seller].name) + ' · ' + money(player.cash) + ' available'
     : game.message;
   renderBoard();
   renderPlayers();
   renderActions();
+  renderBank();
   const events = game.log.length ? game.log.slice(0, 7) : ['Your game activity will appear here.'];
   $('activity').replaceChildren(...events.map(event => node('li', '', event)));
   scheduleComputer();
@@ -300,7 +367,8 @@ function scheduleComputer() {
     } else if (game.phase === 'auction') {
       const bid = minimumBid(game);
       auctionAction(game, bid <= computerOffer(game, id, game.auction.index) ? bid : null);
-    } else {
+    } else if (game.phase === 'debt') computerFinance(game);
+    else {
       if (game.phase === 'end') computerBuild(game);
       endTurn(game);
     }
@@ -318,6 +386,26 @@ $('rules-button').addEventListener('click', () => {
   rules.showModal();
   scheduleComputer();
 });
+for (const [parity, remainder] of [['even', 0], ['odd', 1]]) {
+  const panel = $(parity + '-events');
+  for (const [type, events] of Object.entries(eventTables)) {
+    panel.append(node('h3', '', type === 'chance' ? 'Chance' : 'Community Chest'));
+    const list = node('ul', '');
+    events.forEach(({ label, amount, action }, index) => {
+      const total = index + 2;
+      if (total % 2 !== remainder) return;
+      const effect = action
+        ? (action === 'start' ? 'Start +' + money(salary) :
+          board.find(tile => tile.type === action).name + ' · Skip turn')
+        : (amount > 0 ? '+' : '−') + money(Math.abs(amount));
+      const row = node('li', '');
+      row.append(node('strong', '', total), node('span', 'event-name', label), node('b', '', effect));
+      list.append(row);
+    });
+    panel.append(list);
+  }
+}
+
 for (const [type, events] of Object.entries(eventTables)) {
   const outcomes = events.map(({ label, amount, action }, index) => {
     const destination = action && board.find(tile => tile.type === action).name;
