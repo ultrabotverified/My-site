@@ -72,25 +72,6 @@ h1 { font-size: clamp(2.1rem, 5vw, 3.5rem); margin: 0; line-height: 1; letter-sp
   border: 1px solid #3a5f63;
   background: radial-gradient(ellipse at 50% 100%, #2b5c59, transparent 75%), linear-gradient(150deg, #13242f, #1b3940);
 }
-.cityscape {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: end;
-  justify-content: space-around;
-  opacity: .44;
-  background-image: linear-gradient(#86c9bd22 1px, transparent 1px), linear-gradient(90deg, #86c9bd22 1px, transparent 1px);
-  background-size: 1.6rem 1.6rem;
-}
-.cityscape i {
-  width: 9%;
-  height: 24%;
-  border: 1px solid #80aaad;
-  background: repeating-linear-gradient(0deg, #20474b, #20474b 7px, #5b8585 8px, #20474b 9px);
-}
-.cityscape i:nth-child(2n) { height: 37%; }
-.cityscape i:nth-child(3n) { height: 49%; }
-.cityscape i:nth-child(5) { height: 63%; }
 .center-content { position: relative; text-align: center; }
 .dice { display: flex; justify-content: center; gap: .6rem; }
 .dice span {
@@ -241,11 +222,11 @@ dialog li { margin-bottom: .55rem; }
   .tile:has(.city-art) .city-art { min-height: .85rem; }
 }
 
-.red { --district: #b54842; --card: #f3dfd7; }
-.gold { --district: #a77920; --card: #f3e6c6; }
-.green { --district: #477b50; --card: #e4ebd5; }
-.blue { --district: #3c73a2; --card: #e0ebf1; }
-.tile:has(.city-art) { background: var(--card); }
+.red { --district: #b43d3d; --band-text: white; }
+.gold { --district: #f3c958; --band-text: #352507; }
+.green { --district: #33774c; --band-text: white; }
+.blue { --district: #285e9a; --band-text: white; }
+
 .tile:has(.city-art).current { border-top-color: var(--district); }
 .tile.start, .tile.jail, .tile.rest, .tile.club {
   background: #31434c;
@@ -259,3 +240,97 @@ dialog li { margin-bottom: .55rem; }
 .build-form { display: flex; gap: .4rem; width: 100%; }
 .build-form select { min-width: 0; flex: 1; }
 dialog { max-height: 85dvh; }
+
+/* Cobalt game board with printed property cards and an inset rule guide. */
+.board-wrap { background: #142848; }
+.board {
+  border: 4px solid #2f65ac;
+  border-radius: .45rem;
+  padding: 2px;
+  background: #193c75;
+  gap: 2px;
+}
+.center {
+  border-radius: .16rem;
+  border: 2px solid #a3bee8;
+  background:
+    repeating-linear-gradient(135deg, #c1d8fb0c 0 1px, transparent 1px 11px),
+    radial-gradient(ellipse at 30% 10%, #4175b9, #224f99 60%, #16386e);
+}
+.center::before {
+  content: "";
+  position: absolute;
+  inset: .45rem;
+  border: 1px solid #a3bee875;
+  pointer-events: none;
+}
+.board-title {
+  margin: 0 0 .7rem;
+  color: #fff5d7;
+  font-family: Georgia, serif;
+  font-size: clamp(1.1rem, 4vw, 3rem);
+  line-height: 1;
+  font-weight: bold;
+  letter-spacing: -.035em;
+  text-shadow: 0 2px #122f59;
+}
+.board-guide {
+  position: absolute;
+  display: grid;
+  gap: .15rem;
+  max-width: calc(100% - 1.2rem);
+  padding: .3rem .55rem;
+  color: #29314b;
+  background: #f9dfa0;
+  border: 1px solid #fff0c0;
+  border-radius: .2rem;
+  font-size: clamp(.56rem, 1.1vw, .8rem);
+  line-height: 1.15;
+}
+.board-guide strong { color: #782e39; }
+.chance-guide { inset: .75rem auto auto .75rem; }
+.community-guide { inset: auto .75rem .75rem auto; }
+.tile {
+  border-radius: .14rem;
+  border-color: #8da2bb;
+  border-top-color: var(--district, #8da2bb);
+}
+.tile:has(.city-art) { padding: 0 0 .16rem; gap: .12rem; background: #f8f1db; }
+.tile:has(.city-art) .tile-name {
+  width: 100%;
+  padding: .16rem .08rem;
+  background: var(--district);
+  color: var(--band-text);
+}
+.tile > .city-art { border-radius: 0; }
+.tile.start, .tile.jail, .tile.rest, .tile.club, .tile.chance, .tile.community {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.tile.start, .tile.jail, .tile.rest, .tile.club {
+  color: #182e52;
+  background: #efd799;
+  border-top-color: #fff2c6;
+}
+.tile.jail { background: #e9ad9c; }
+.tile.rest { background: #c5deaf; }
+.tile.club { background: #b5d7ee; }
+.tile:is(.start, .jail, .rest, .club) .tile-meta { color: #234876; }
+.tile:is(.start, .jail, .rest, .club, .chance, .community) .tokens {
+  position: absolute;
+  bottom: 2px;
+  inset-inline: 2px;
+  justify-content: center;
+}
+.tile:is(.start, .jail, .rest, .club, .chance, .community).current {
+  outline: 2px solid var(--accent);
+  z-index: 1;
+}
+@media (max-width: 580px) {
+  .board { border-width: 2px; padding: 1px; gap: 1px; }
+  .board-guide { padding: .22rem .33rem; }
+  .chance-guide { inset: .45rem auto auto .45rem; }
+  .community-guide { inset: auto .45rem .45rem auto; }
+  .center::before { inset: .22rem; }
+}
