@@ -1,14 +1,14 @@
 import {
   board, rounds, money, newGame, rentAt, roll, buy, startAuction,
   minimumBid, auctionAction, endTurn, computerOffer, clubFee, salary, netWorth,
-  buildingCost, canBuild, build, computerBuild, groups,
+  buildingCost, canBuild, build, computerBuild, groups, eventTables, taxes, taxDue,
 } from './engine.mjs';
 import { cityArt } from './city-art.mjs';
 
 const $ = id => document.getElementById(id);
 const colors = ['#69e1bd', '#ffae76', '#c3a6ff', '#7ab8ff'];
 const diceFaces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-const symbols = { start: '◆', chance: '✦', community: '▣', jail: '▥', rest: '✿', club: '♣', tax: '▤' };
+const symbols = { start: '◆', chance: '✦', community: '▣', jail: '▥', rest: '✿', club: '♣', income: '▤', wealth: '▤' };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const setup = $('setup');
 const rules = $('rules');
@@ -62,11 +62,12 @@ function describeTile() {
   const owner = game.owners[inspected];
   const effects = {
     start: 'Collect ' + money(salary) + ' when you pass or land here.',
-    chance: 'Even rolls earn a trade bonus. Odd rolls cost money for repairs.',
-    community: 'Odd rolls earn a grant. Even rolls pay into the community fund.',
+    chance: 'Your landing total selects a trade event. See How to play for all outcomes.',
+    community: 'Your landing total selects a community event. See How to play for all outcomes.',
     jail: 'Miss your next turn.', rest: 'Take a break and miss your next turn.',
     club: 'Pay a ' + money(clubFee) + ' entry fee.',
-    tax: 'Pay ' + money(tile.fee ?? 0) + ' to the bank.',
+    income: 'Pay ' + money(taxes.deed) + ' for each owned city or service.',
+    wealth: 'Pay ' + money(taxes.house) + ' per house and ' + money(taxes.hotel) + ' per hotel.',
   };
   const detail = $('tile-detail');
   const level = game.levels[inspected];
@@ -77,7 +78,8 @@ function describeTile() {
       (tile.service ? ' · Service' :
         (level === 4 ? ' · Hotel' : ' · ' + level + (level === 1 ? ' house' : ' houses')) +
         ' · ' + group.name + ' group')
-    : effects[tile.type]);
+    : effects[tile.type] + (tile.type === 'income' || tile.type === 'wealth'
+      ? ' Current player owes ' + money(taxDue(game, tile.type, game.turn)) + ' here.' : ''));
   detail.replaceChildren();
   if (tile.price) detail.append(cityArt(tile));
   const summary = node('div', 'deed-summary');
@@ -316,6 +318,17 @@ $('rules-button').addEventListener('click', () => {
   rules.showModal();
   scheduleComputer();
 });
+for (const [type, events] of Object.entries(eventTables)) {
+  const outcomes = events.map(({ label, amount, action }, index) => {
+    const destination = action && board.find(tile => tile.type === action).name;
+    const effect = action
+      ? (action === 'start' ? 'Advance to Start and collect ' + money(salary) : 'Go to ' + destination + ' and miss a turn')
+      : (amount > 0 ? 'Collect ' : 'Pay ') + money(Math.abs(amount));
+    return node('li', '', (index + 2) + ' · ' + label + ' · ' + effect);
+  });
+  $(type + '-outcomes').append(...outcomes);
+}
+
 for (const dialog of [setup, rules]) {
   dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', scheduleComputer);

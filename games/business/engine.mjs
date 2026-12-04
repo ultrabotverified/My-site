@@ -8,8 +8,8 @@ export const board = [
   property('Kolkata', 'red', 1000, 140),
   property('Guwahati', 'red', 1100, 160),
   property('Varanasi', 'red', 1150, 160),
-  service('Metro Network', 1550, 280),
-  { name: 'Income Tax', type: 'tax', fee: 350 },
+  service('Railways', 1550, 280),
+  { name: 'Income Tax', type: 'income' },
   { name: 'Jail', type: 'jail' },
   property('Patna', 'gold', 1300, 170),
   property('Lucknow', 'gold', 1450, 200),
@@ -17,8 +17,8 @@ export const board = [
   property('Jaipur', 'gold', 1600, 230),
   property('Delhi', 'gold', 1750, 260),
   property('Amritsar', 'gold', 1850, 270),
-  service('Regional Airports', 1950, 330),
-  service('Highway Authority', 1600, 290),
+  service('Airport', 1950, 330),
+  service('Roadways', 1600, 290),
   { name: 'Rest House', type: 'rest' },
   property('Ahmedabad', 'green', 1900, 280),
   property('Surat', 'green', 2050, 300),
@@ -26,8 +26,8 @@ export const board = [
   property('Pune', 'green', 2200, 320),
   property('Mumbai', 'green', 2350, 350),
   property('Indore', 'green', 2400, 360),
-  service('Coastal Freight', 1800, 320),
-  { name: 'City Maintenance', type: 'tax', fee: 450 },
+  service('Waterways', 1800, 320),
+  { name: 'Wealth Tax', type: 'wealth' },
   { name: 'Club', type: 'club' },
   property('Kochi', 'blue', 2500, 380),
   property('Chennai', 'blue', 2700, 420),
@@ -35,8 +35,8 @@ export const board = [
   property('Hyderabad', 'blue', 2900, 460),
   property('Bengaluru', 'blue', 3100, 500),
   property('Thiruvananthapuram', 'blue', 3200, 520),
-  service('Fibre Network', 1750, 310),
-  service('Solar Grid', 2000, 360),
+  service('Internet', 1750, 310),
+  service('Electricity', 2000, 360),
 ];
 
 export const groups = {
@@ -51,14 +51,48 @@ export const openingCash = 8500;
 export const clubFee = 300;
 const increment = 100;
 
+export const taxes = { deed: 100, house: 50, hotel: 100 };
+
+export const eventTables = {
+  chance: [
+    { label: 'Permit hearing', action: 'jail' },
+    { label: 'Emergency repairs', amount: -200 },
+    { label: 'Wholesale contract', amount: 350 },
+    { label: 'Delivery cancellation', amount: -375 },
+    { label: 'Trade exhibition bonus', amount: 550 },
+    { label: 'Equipment replacement', amount: -450 },
+    { label: 'Export incentive', amount: 700 },
+    { label: 'Freight surcharge', amount: -600 },
+    { label: 'New branch opening', action: 'start' },
+    { label: 'Contract dispute', amount: -800 },
+    { label: 'Record sales weekend', amount: 1000 },
+  ],
+  community: [
+    { label: 'Neighborhood development grant', amount: 450 },
+    { label: 'Public library contribution', amount: -150 },
+    { label: 'Community festival sponsorship', amount: -220 },
+    { label: 'Local enterprise award', amount: 360 },
+    { label: 'Road repair contribution', amount: -320 },
+    { label: 'Cooperative dividend', amount: 500 },
+    { label: 'Emergency relief contribution', amount: -400 },
+    { label: 'Skills training grant', amount: 650 },
+    { label: 'Heritage restoration contribution', amount: -550 },
+    { label: 'Clean energy rebate', amount: 780 },
+    { label: 'Civic holiday', action: 'rest' },
+  ],
+};
+
 export function diceEvent(type, total) {
-  const even = total % 2 === 0;
-  if (type === 'chance') {
-    return even ? { label: 'Trade bonus', amount: total * 90 }
-      : { label: 'Unexpected repairs', amount: -total * 65 };
-  }
-  return even ? { label: 'Community fundraiser contribution', amount: -total * 40 }
-    : { label: 'Community enterprise grant', amount: total * 70 };
+  return eventTables[type][total - 2];
+}
+
+export function taxDue(game, type, id) {
+  return game.owners.reduce((total, owner, index) => {
+    if (owner !== id) return total;
+    const level = game.levels[index];
+    return total + (type === 'income' ? taxes.deed :
+      level === 4 ? taxes.hotel : level * taxes.house);
+  }, 0);
 }
 
 export const money = value => '₹' + value.toLocaleString('en-IN');
@@ -163,19 +197,31 @@ export function roll(game, dice) {
     const rent = rentAt(game, player.position);
     report(game, player.name + ' paid ' + money(rent) + ' in rent to ' + game.players[owner].name + ' at ' + tile.name + '.');
     charge(game, rent, owner);
-  } else if (tile.type === 'tax') {
-    report(game, player.name + ' owes ' + money(tile.fee) + ' for ' + tile.name + '.');
-    charge(game, tile.fee);
+  } else if (tile.type === 'income' || tile.type === 'wealth') {
+    const amount = taxDue(game, tile.type, game.turn);
+    report(game, player.name + ' owes ' + money(amount) + ' for ' + tile.name + '.');
+    charge(game, amount);
   } else if (tile.type === 'club') {
     report(game, player.name + ' owes a Club fee of ' + money(clubFee) + '.');
     charge(game, clubFee);
   } else if (tile.type === 'chance' || tile.type === 'community') {
     const total = dice[0] + dice[1];
-    const { label, amount } = diceEvent(tile.type, total);
-    report(game, tile.name + ' · rolled ' + total + ' · ' + label + ' · ' +
-      (amount > 0 ? '+' : '−') + money(Math.abs(amount)) + ' (' + player.name + ').');
-    if (amount > 0) player.cash += amount;
-    else charge(game, -amount);
+    const { label, amount, action } = diceEvent(tile.type, total);
+    const heading = tile.name + ' · rolled ' + total + ' · ' + label + ' · ';
+    if (action) {
+      player.position = board.findIndex(space => space.type === action);
+      if (action === 'start') {
+        player.cash += salary;
+        report(game, heading + player.name + ' advances to Start and collects ' + money(salary) + '.');
+      } else {
+        player.skip = board[player.position].name;
+        report(game, heading + player.name + ' goes to ' + player.skip + ' and misses the next turn.');
+      }
+    } else {
+      report(game, heading + (amount > 0 ? '+' : '−') + money(Math.abs(amount)) + ' (' + player.name + ').');
+      if (amount > 0) player.cash += amount;
+      else charge(game, -amount);
+    }
   } else if (tile.type === 'jail' || tile.type === 'rest') {
     player.skip = tile.name;
     report(game, player.name + ' landed at ' + tile.name + ' and will miss the next turn.');

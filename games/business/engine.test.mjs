@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   board, newGame, roll, buy, rentAt, startAuction, auctionAction,
   minimumBid, endTurn, computerOffer, computerBuild, rounds,
-  openingCash, clubFee, salary, build, buildingCost, netWorth, diceEvent,
+  openingCash, clubFee, salary, build, buildingCost, netWorth, diceEvent, taxDue,
 } from './engine.mjs';
 
 test('a local player buys a property and collects double rent for a complete district', () => {
@@ -146,16 +146,49 @@ test('the four corner spaces have distinct movement and payment effects', () => 
   assert.equal(game.players[1].skip, null);
 });
 
-test('Chance and Community Chest use the original roll total for direction and size', () => {
-  assert.ok(diceEvent('chance', 4).amount > 0);
-  assert.ok(diceEvent('chance', 3).amount < 0);
-  assert.ok(diceEvent('community', 3).amount > 0);
-  assert.ok(diceEvent('community', 4).amount < 0);
-  assert.notEqual(diceEvent('community', 4).amount, diceEvent('community', 6).amount);
+test('Chance and Community Chest each resolve all eleven original landing totals', () => {
+  for (const type of ['chance', 'community']) {
+    const outcomes = Array.from({ length: 11 }, (_, index) => diceEvent(type, index + 2));
+    assert.equal(new Set(outcomes.map(outcome => outcome.label)).size, 11);
+    assert.ok(outcomes.some(outcome => outcome.amount > 0));
+    assert.ok(outcomes.some(outcome => outcome.amount < 0));
+    assert.ok(outcomes.some(outcome => outcome.action));
+  }
   const game = newGame(1);
   game.players[0].position = 3;
   roll(game, [4, 5]);
   assert.equal(game.players[0].cash, openingCash + diceEvent('community', 9).amount);
+});
+
+test('event relocations collect Start income or schedule a skipped turn', () => {
+  for (const [type, dice, destination, income] of [
+    ['chance', [1, 1], 'Jail', 0],
+    ['community', [6, 6], 'Rest House', 0],
+    ['chance', [4, 6], 'Start', salary],
+  ]) {
+    const game = newGame(1);
+    const event = board.findIndex(tile => tile.type === type && (destination !== 'Start' || board.indexOf(tile) > 10));
+    game.players[0].position = event - dice[0] - dice[1];
+    roll(game, dice);
+    assert.equal(board[game.players[0].position].name, destination);
+    assert.equal(game.players[0].cash, openingCash + income);
+    assert.equal(game.players[0].skip, income ? null : destination);
+  }
+});
+
+test('income tax counts owned deeds and wealth tax charges for houses and hotels', () => {
+  for (const [type, expected] of [['income', 300], ['wealth', 200]]) {
+    const game = newGame(1);
+    const railways = board.findIndex(tile => tile.name === 'Railways');
+    game.owners[1] = game.owners[2] = game.owners[railways] = 0;
+    game.levels[1] = 2;
+    game.levels[2] = 4;
+    assert.equal(taxDue(game, type, 1), 0);
+    assert.equal(taxDue(game, type, 0), expected);
+    game.players[0].position = board.findIndex(tile => tile.type === type) - 2;
+    roll(game, [1, 1]);
+    assert.equal(game.players[0].cash, openingCash - expected);
+  }
 });
 
 test('red cities cost less and gain more developed rent than blue cities', () => {
@@ -185,7 +218,7 @@ test('the expanded board has twenty cities, six services, and four evenly spaced
   assert.equal(board.filter(tile => tile.service).length, 6);
   assert.deepEqual([0, 9, 18, 27].map(index => board[index].type), ['start', 'jail', 'rest', 'club']);
   const game = newGame(1);
-  const metro = board.findIndex(tile => tile.name === 'Metro Network');
+  const metro = board.findIndex(tile => tile.name === 'Railways');
   game.players[0].position = metro - 2;
   roll(game, [1, 1]);
   buy(game);

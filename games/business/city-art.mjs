@@ -20,12 +20,12 @@ const landmarks = {
   'Amritsar': '<path fill="#6b9ca3" d="M0 51h100v13H0Z"/><path fill="#d2a44f" d="M17 51V33h16q1-19 17-20 16 1 17 20h16v18Z"/><path stroke="#f5da8d" stroke-width="3" d="M26 38v12m12-12v12m12-12v12m12-12v12m12-12v12"/>',
   'Indore': '<path fill="#a97c63" d="M18 54V29h9v-7h16v-7h14v7h16v7h9v25Z"/><path fill="#dab593" d="M14 31h72v5H14Z"/><path fill="#714f47" d="M42 54V44a8 8 0 0 1 16 0v10Z"/>',
   'Thiruvananthapuram': '<path fill="#b68e64" d="M11 54v-7h9v-8h7v-8h8v-7h7v-9h16v9h7v7h8v8h7v8h9v7Z"/><path stroke="#efd5a4" stroke-width="2" d="M19 46h62M27 38h46m-38-8h30m-24-7h18"/><path fill="#715646" d="M44 54V43h12v11Z"/>',
-  'Metro Network': '<path fill="#687d92" d="M10 52h80v4H10Z"/><rect x="15" y="27" width="70" height="24" rx="9" fill="#b66155"/><path stroke="#f2e2bb" stroke-width="7" d="M26 36h10m8 0h10m8 0h10"/>',
-  'Regional Airports': '<path fill="#e9e3ce" d="M14 34h29L57 13h7l-5 21h20l8-7h5l-4 14H14Z"/><path stroke="#68828a" stroke-width="3" d="M9 53h82"/>',
-  'Highway Authority': '<path fill="#657983" d="M14 64 45 33h11l30 31Z"/><path stroke="#eee1ad" stroke-width="2" stroke-dasharray="4 5" d="M50 36v28"/>',
-  'Coastal Freight': '<path fill="#6aa0b0" d="M0 43h100v21H0Z"/><path fill="#805c53" d="M11 43h80L77 55H23Z"/><path fill="#bc8e68" d="M22 29h17v14H22m19-14h17v14H41m19-14h17v14H60"/>',
-  'Fibre Network': '<path stroke="#596e9c" stroke-width="3" d="M20 42 50 17l31 25m-61 0h61"/><g fill="#616d96"><circle cx="20" cy="42" r="8"/><circle cx="50" cy="17" r="8"/><circle cx="81" cy="42" r="8"/></g>',
-  'Solar Grid': '<path fill="#4c6d9a" d="M14 28h62l12 23H25Z"/><path stroke="#acc5dd" stroke-width="2" d="m31 28 11 23m9-23 11 23m-42-11h63"/>',
+  'Railways': '<path fill="#687d92" d="M10 52h80v4H10Z"/><rect x="15" y="27" width="70" height="24" rx="9" fill="#b66155"/><path stroke="#f2e2bb" stroke-width="7" d="M26 36h10m8 0h10m8 0h10"/>',
+  'Airport': '<path fill="#e9e3ce" d="M14 34h29L57 13h7l-5 21h20l8-7h5l-4 14H14Z"/><path stroke="#68828a" stroke-width="3" d="M9 53h82"/>',
+  'Roadways': '<path fill="#657983" d="M14 64 45 33h11l30 31Z"/><path stroke="#eee1ad" stroke-width="2" stroke-dasharray="4 5" d="M50 36v28"/>',
+  'Waterways': '<path fill="#6aa0b0" d="M0 43h100v21H0Z"/><path fill="#805c53" d="M11 43h80L77 55H23Z"/><path fill="#bc8e68" d="M22 29h17v14H22m19-14h17v14H41m19-14h17v14H60"/>',
+  'Internet': '<path stroke="#596e9c" stroke-width="3" d="M20 42 50 17l31 25m-61 0h61"/><g fill="#616d96"><circle cx="20" cy="42" r="8"/><circle cx="50" cy="17" r="8"/><circle cx="81" cy="42" r="8"/></g>',
+  'Electricity': '<path fill="#4c6d9a" d="M14 28h62l12 23H25Z"/><path stroke="#acc5dd" stroke-width="2" d="m31 28 11 23m9-23 11 23m-42-11h63"/>',
 };
 
 const sky = { red: '#e9b9a6', gold: '#ecd19c', green: '#b5d4ae', blue: '#b9d2e8' };

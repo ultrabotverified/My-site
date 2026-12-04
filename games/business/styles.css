@@ -336,8 +336,12 @@ dialog { max-height: 85dvh; }
 }
 
 .service { --district: #3c5964; --band-text: white; }
-.tile.tax { --district: #caa178; }
+.tile.income, .tile.wealth { --district: #caa178; }
 @media (max-width: 580px) {
   .tile-name { font-size: clamp(.48rem, 1.8vw, .66rem); }
   .tile-meta { font-size: .54rem; }
 }
+
+.event-list { margin-bottom: .65rem; }
+.event-list summary { cursor: pointer; font-weight: 650; }
+.event-list ul { margin-bottom: .5rem; padding-left: 1.2rem; }
