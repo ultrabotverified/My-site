@@ -2,7 +2,7 @@ import {
   board, rounds, money, newGame, rentAt, roll, buy, startAuction,
   minimumBid, auctionAction, endTurn, computerOffer, clubFee, salary, netWorth,
   buildingCost, canBuild, build, computerBuild, groups, eventTables, taxes, taxDue,
-  loanPlans, canBorrow, borrow, repayLoan, saleAssets, auctionAsset, settleDebt, defaultDebt, computerFinance, bail, payBail,
+  loanPlans, canBorrow, borrow, repayLoan, saleAssets, auctionAsset, settleDebt, defaultDebt, computerFinance, bail, payBail, playerNameLimit,
 } from './engine.mjs';
 import { cityArt } from './city-art.mjs';
 
@@ -403,7 +403,36 @@ function scheduleComputer() {
   }, reducedMotion.matches ? 150 : 550);
 }
 
+const humanCount = $('humans');
+let setupChoices = { humans: 1, names: [] };
+const nameFields = game.players.map((_, id) => {
+  const wrapper = node('div', 'player-name-field');
+  const input = node('input', '');
+  input.id = 'human-name-' + id;
+  input.type = 'text';
+  input.maxLength = playerNameLimit;
+  const label = node('label', '', 'Player ' + (id + 1) + ' name');
+  label.htmlFor = input.id;
+  wrapper.append(label, input);
+  $('player-name-fields').append(wrapper);
+  return { wrapper, input };
+});
+
+function updateNameFields() {
+  const count = Number(humanCount.value);
+  nameFields.forEach(({ wrapper, input }, id) => {
+    wrapper.hidden = id >= count;
+    input.disabled = wrapper.hidden;
+    input.placeholder = count === 1 ? 'You' : 'Player ' + (id + 1);
+  });
+}
+
+humanCount.addEventListener('change', updateNameFields);
+
 function openSetup() {
+  humanCount.value = setupChoices.humans;
+  nameFields.forEach(({ input }, id) => { input.value = setupChoices.names[id] ?? ''; });
+  updateNameFields();
   setup.showModal();
   scheduleComputer();
 }
@@ -460,7 +489,10 @@ $('setup-form').addEventListener('submit', event => {
   rolling = false;
   movingTo = null;
   inspected = null;
-  game = newGame(Number($('humans').value));
+  const humans = Number(humanCount.value);
+  const names = nameFields.slice(0, humans).map(({ input }) => input.value.trim());
+  setupChoices = { humans, names };
+  game = newGame(humans, names);
   $('dice').classList.remove('rolling');
   showDice(game.dice);
   $('dice').setAttribute('aria-label', 'Dice showing 1 and 1');

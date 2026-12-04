@@ -104,11 +104,14 @@ const report = (game, message) => {
   game.log.unshift(message);
 };
 
-export function newGame(humans) {
+export const playerNameLimit = 32;
+
+export function newGame(humans, playerNames = []) {
   const names = ['You', 'Harbor Group', 'Metro Capital', 'Summit Co.'];
   return {
     players: names.map((name, id) => ({
-      name: humans === 1 || id >= humans ? name : 'Player ' + (id + 1),
+      name: id >= humans ? name :
+        (playerNames[id]?.trim().slice(0, playerNameLimit) || (humans === 1 ? name : 'Player ' + (id + 1))),
       cpu: id >= humans, cash: openingCash, position: 0, out: false, skip: null, loan: null, completedLap: false, jailed: false,
     })),
     owners: board.map(() => null),

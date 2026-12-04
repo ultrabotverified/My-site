@@ -553,3 +553,15 @@ dialog { max-height: 85dvh; }
   justify-items: center;
 }
 .board .tile:not(:has(.city-art)) .tile-word { width: max-content; }
+
+.player-name-field input {
+  display: block;
+  width: 100%;
+  margin-top: .3rem;
+  padding: .55rem;
+  border: 1px solid var(--edge);
+  border-radius: .4rem;
+  background: #10171d;
+  color: var(--text);
+}
+.player-details { min-width: 0; overflow-wrap: anywhere; }
