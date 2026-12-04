@@ -11,13 +11,6 @@ const colors = ['#69e1bd', '#ffae76', '#c3a6ff', '#7ab8ff'];
 const diceFaces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 const symbols = { start: '◆', chance: '✦', community: '▣', jail: '▥', rest: '✿', club: '♣', income: '▤', wealth: '▤' };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const zoom = $('board-zoom');
-zoom.addEventListener('click', () => {
-  const enlarged = $('board-scroll').classList.toggle('enlarged');
-  zoom.textContent = enlarged ? 'Fit board' : 'Enlarge board';
-  zoom.setAttribute('aria-pressed', String(enlarged));
-});
-
 const setup = $('setup');
 const rules = $('rules');
 let game = newGame(1);
@@ -49,6 +42,8 @@ const tiles = board.map((tile, index) => {
   button.title = tile.name;
   [button.style.gridRow, button.style.gridColumn] = coordinates(index);
   const title = node('span', 'tile-name', tile.name);
+  if (tile.name.length >= 11 && !tile.name.includes(' ')) title.classList.add('compact-city-name');
+  if (tile.name.length > 15 && !tile.name.includes(' ')) title.classList.add('long-city-name');
   const meta = node('span', 'tile-meta', tile.price ? money(tile.price) : symbols[tile.type]);
   const tokens = node('span', 'tokens');
   const buildings = node('span', 'buildings');
