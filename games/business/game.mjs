@@ -2,7 +2,7 @@ import {
   board, rounds, money, newGame, rentAt, roll, buy, startAuction,
   minimumBid, auctionAction, endTurn, computerOffer, clubFee, salary, netWorth,
   buildingCost, canBuild, build, computerBuild, groups, eventTables, taxes, taxDue,
-  loanPlans, canBorrow, borrow, repayLoan, saleAssets, auctionAsset, settleDebt, defaultDebt, computerFinance,
+  loanPlans, canBorrow, borrow, repayLoan, saleAssets, auctionAsset, settleDebt, defaultDebt, computerFinance, bail, payBail,
 } from './engine.mjs';
 import { cityArt } from './city-art.mjs';
 
@@ -83,7 +83,7 @@ function describeTile() {
     start: 'Collect ' + money(salary) + ' when you pass or land here.',
     chance: 'Find your landing total in the Chance list inside the board.',
     community: 'Find your landing total in the Community Chest list inside the board.',
-    jail: 'Miss your next turn.', rest: 'Take a break and miss your next turn.',
+    jail: 'After your first lap, landing here sends you to Jail. On a later turn, pay ' + money(bail) + ' or roll doubles to leave.', rest: 'Take a break and miss your next turn.',
     club: 'Pay a ' + money(clubFee) + ' entry fee.',
     income: 'Pay ' + money(taxes.deed) + ' for each owned city or service.',
     wealth: 'Pay ' + money(taxes.house) + ' per house and ' + money(taxes.hotel) + ' per hotel.',
@@ -153,6 +153,9 @@ function renderPlayers() {
     const properties = game.owners.filter(owner => owner === id).length;
     details.append(node('strong', '', player.name), node('small', '', player.out ? 'Bankrupt' :
       (player.cpu ? 'CPU' : 'Local') + ' · ' + properties + (properties === 1 ? ' property' : ' properties')));
+    if (!player.out && (!player.completedLap || player.jailed)) {
+      details.append(node('small', '', player.jailed ? 'In Jail' : 'First lap'));
+    }
     if (player.loan) details.append(node('small', '', 'Owes ' + money(player.loan.repayment) + ' in round ' + player.loan.due));
     row.append(token, details, node('strong', 'balance', money(game.phase === 'finished' ? netWorth(game, id) : player.cash)));
     return row;
@@ -185,6 +188,11 @@ function renderActions() {
     actions.append(node('p', 'waiting', rolling ? (movingTo === null ? 'Rolling dice…' : 'Moving around the board…') : player.name + ' is taking its turn…'));
   } else if (game.phase === 'roll') {
     actions.append(control('Roll dice', 'primary', animateRoll));
+  } else if (game.phase === 'jail') {
+    actions.append(
+      control('Pay ' + money(bail) + ' bail', 'primary', () => payBail(game), player.cash < bail),
+      control('Roll for doubles', 'outline', animateRoll),
+    );
   } else if (game.phase === 'property') {
     const price = board[player.position].price;
     actions.append(
@@ -318,7 +326,7 @@ function showDice(dice) {
 }
 
 function animateRoll() {
-  if (rolling || game.phase !== 'roll') return;
+  if (rolling || !['roll', 'jail'].includes(game.phase)) return;
   const result = randomDice();
   const human = !game.players[game.turn].cpu;
   rolling = true;
@@ -344,7 +352,7 @@ function animateRoll() {
     showDice(result);
     $('dice').setAttribute('aria-label', 'Dice showing ' + result.join(' and '));
     $('roll-total').textContent = 'Rolled ' + total;
-    if (reducedMotion.matches) {
+    if (reducedMotion.matches || (game.phase === 'jail' && result[0] !== result[1])) {
       finishRoll();
       return;
     }
@@ -376,7 +384,10 @@ function scheduleComputer() {
   if (rolling || game.phase === 'finished' || !game.players[id].cpu || document.querySelector('dialog[open]')) return;
   computerTimer = setTimeout(() => {
     if (game.phase === 'roll') animateRoll();
-    else if (game.phase === 'property') {
+    else if (game.phase === 'jail') {
+      if (game.players[id].cash >= bail + 1200) payBail(game);
+      else animateRoll();
+    } else if (game.phase === 'property') {
       const index = game.players[id].position;
       if (board[index].price <= computerOffer(game, id, index)) buy(game);
       else startAuction(game);
@@ -416,7 +427,7 @@ for (const [parity, remainder] of [['even', 0], ['odd', 1]]) {
       if (total % 2 !== remainder) return;
       const effect = action
         ? (action === 'start' ? 'Start +' + money(salary) :
-          board.find(tile => tile.type === action).name + ' · Skip turn')
+          board.find(tile => tile.type === action).name + (action === 'jail' ? ' · Detained' : ' · Skip turn'))
         : (amount > 0 ? '+' : '−') + money(Math.abs(amount));
       const row = node('li', '');
       row.append(node('strong', '', total), node('span', 'event-name', label), node('b', '', effect));
@@ -431,7 +442,7 @@ for (const [type, events] of Object.entries(eventTables)) {
   const outcomes = events.map(({ label, amount, action }, index) => {
     const destination = action && board.find(tile => tile.type === action).name;
     const effect = action
-      ? (action === 'start' ? 'Advance to Start and collect ' + money(salary) : 'Go to ' + destination + ' and miss a turn')
+      ? (action === 'start' ? 'Advance to Start and collect ' + money(salary) : 'Go to ' + destination + (action === 'jail' ? ', then pay bail or roll doubles on a later turn' : ' and miss a turn'))
       : (amount > 0 ? 'Collect ' : 'Pay ') + money(Math.abs(amount));
     return node('li', '', (index + 2) + ' · ' + label + ' · ' + effect);
   });

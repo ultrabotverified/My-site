@@ -51,6 +51,7 @@ export const loanPlans = [{ cash: 1000, rounds: 1 }, { cash: 2500, rounds: 2 }, 
   .map(plan => ({ ...plan, repayment: Math.round(plan.cash * 1.1) }));
 export const openingCash = 8500;
 export const clubFee = 300;
+export const bail = 300;
 const increment = 100;
 
 export const taxes = { deed: 100, house: 50, hotel: 100 };
@@ -108,7 +109,7 @@ export function newGame(humans) {
   return {
     players: names.map((name, id) => ({
       name: humans === 1 || id >= humans ? name : 'Player ' + (id + 1),
-      cpu: id >= humans, cash: openingCash, position: 0, out: false, skip: null, loan: null,
+      cpu: id >= humans, cash: openingCash, position: 0, out: false, skip: null, loan: null, completedLap: false, jailed: false,
     })),
     owners: board.map(() => null),
     levels: board.map(() => 0),
@@ -168,7 +169,7 @@ function finish(game) {
 
 export function canBorrow(game) {
   const player = game.players[game.turn];
-  return !player.out && !player.loan && ['roll', 'property', 'end', 'debt'].includes(game.phase);
+  return !player.out && !player.loan && ['roll', 'jail', 'property', 'end', 'debt'].includes(game.phase);
 }
 
 export function borrow(game, principal) {
@@ -245,20 +246,45 @@ export function defaultDebt(game) {
   if (game.players.filter(candidate => !candidate.out).length === 1) finish(game);
 }
 
+export function payBail(game) {
+  const player = game.players[game.turn];
+  if (game.phase !== 'jail' || player.cash < bail) return;
+  player.cash -= bail;
+  player.jailed = false;
+  game.phase = 'roll';
+  report(game, player.name + ' paid ' + money(bail) + ' and can roll to leave Jail.');
+}
+
 export function roll(game, dice) {
-  if (game.phase !== 'roll') return;
+  if (game.phase !== 'roll' && game.phase !== 'jail') return;
   game.dice = dice;
   const player = game.players[game.turn];
+  if (game.phase === 'jail') {
+    if (dice[0] !== dice[1]) {
+      game.phase = 'skip';
+      report(game, player.name + ' did not roll doubles and stays in Jail until their next turn.');
+      return;
+    }
+    player.jailed = false;
+    report(game, player.name + ' rolled doubles and left Jail.');
+  }
   const destination = player.position + dice[0] + dice[1];
   if (destination >= board.length) {
     player.cash += salary;
-    report(game, player.name + ' collected ' + money(salary) + ' at Start.');
+    report(game, player.name + ' collected ' + money(salary) + ' at Start.' +
+      (player.completedLap ? '' : ' First lap complete.'));
+    player.completedLap = true;
   }
   player.position = destination % board.length;
   const tile = board[player.position];
   const owner = game.owners[player.position];
   game.phase = 'end';
-  if (tile.price && owner === null) {
+  const startsAfterFirstLap = (tile.price && owner === null) ||
+    ['chance', 'community', 'jail'].includes(tile.type);
+  if (!player.completedLap && startsAfterFirstLap) {
+    report(game, player.name + ' landed on ' + tile.name + ' during their first lap. ' +
+      'Pass Start to unlock purchases, Chance, Community Chest, and Jail.');
+  } else if (tile.price && owner === null) {
     game.phase = 'property';
     report(game, player.name + ' can buy ' + tile.name + ' for ' + money(tile.price) + ' or send it to auction.');
   } else if (tile.price && owner !== game.turn) {
@@ -282,15 +308,23 @@ export function roll(game, dice) {
         player.cash += salary;
         report(game, heading + player.name + ' advances to Start and collects ' + money(salary) + '.');
       } else {
-        player.skip = board[player.position].name;
-        report(game, heading + player.name + ' goes to ' + player.skip + ' and misses the next turn.');
+        if (action === 'jail') {
+          player.jailed = true;
+          report(game, heading + player.name + ' goes to Jail. Pay ' + money(bail) + ' or roll doubles next turn.');
+        } else {
+          player.skip = board[player.position].name;
+          report(game, heading + player.name + ' goes to ' + player.skip + ' and misses the next turn.');
+        }
       }
     } else {
       report(game, heading + (amount > 0 ? '+' : '−') + money(Math.abs(amount)) + ' (' + player.name + ').');
       if (amount > 0) player.cash += amount;
       else charge(game, -amount);
     }
-  } else if (tile.type === 'jail' || tile.type === 'rest') {
+  } else if (tile.type === 'jail') {
+    player.jailed = true;
+    report(game, player.name + ' entered Jail. Pay ' + money(bail) + ' or roll doubles next turn.');
+  } else if (tile.type === 'rest') {
     player.skip = tile.name;
     report(game, player.name + ' landed at ' + tile.name + ' and will miss the next turn.');
   } else {
@@ -320,7 +354,8 @@ export function startAuction(game) {
 
 export function saleAssets(game) {
   const player = game.players[game.turn];
-  if (player.out || !['roll', 'property', 'end', 'debt'].includes(game.phase)) return [];
+  if (player.out || !['roll', 'jail', 'property', 'end', 'debt'].includes(game.phase) ||
+      !game.players.some((_, id) => id !== game.turn && canBid(game, id))) return [];
   return board.flatMap((tile, index) => game.owners[index] === game.turn &&
     !game.debt?.auctions.includes(index) ? [index] : []);
 }
@@ -331,12 +366,15 @@ export function auctionAsset(game, index) {
   openAuction(game, index, game.turn, game.phase);
 }
 
+function canBid(game, id) {
+  return !game.players[id].out && game.players[id].completedLap;
+}
+
 function openAuction(game, index, seller, resume) {
-  const bidder = game.players.findIndex((player, id) =>
-    id !== seller && !player.out && id > game.turn);
+  const bidder = game.players.findIndex((_, id) => canBid(game, id) && id > game.turn);
   game.auction = {
     index, bidder: seller === null ? game.turn : (bidder >= 0 ? bidder :
-      game.players.findIndex((player, id) => id !== seller && !player.out)),
+      game.players.findIndex((_, id) => id !== seller && canBid(game, id))),
     leader: null, high: 0, passed: [], seller, resume,
   };
   game.phase = 'auction';
@@ -362,7 +400,7 @@ export function auctionAction(game, amount) {
   }
   for (let offset = 1; offset <= game.players.length; offset++) {
     const id = (auction.bidder + offset) % game.players.length;
-    if (id !== auction.seller && !game.players[id].out && !auction.passed.includes(id) && id !== auction.leader) {
+    if (id !== auction.seller && canBid(game, id) && !auction.passed.includes(id) && id !== auction.leader) {
       auction.bidder = id;
       return;
     }
@@ -414,8 +452,13 @@ function beginTurn(game) {
     player.skip = null;
     return;
   }
-  game.phase = 'roll';
-  game.message = game.players[game.turn].name + ' to roll.';
+  if (player.jailed) {
+    game.phase = 'jail';
+    game.message = player.name + ' can pay ' + money(bail) + ' or roll for doubles to leave Jail.';
+  } else {
+    game.phase = 'roll';
+    game.message = player.name + ' to roll.';
+  }
 }
 
 export function computerOffer(game, id, index) {
