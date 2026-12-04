@@ -1,4 +1,4 @@
-// Landmark silhouettes for the 16 properties, in clockwise board order.
+// Landmark and service silhouettes for the board properties.
 const landmarks = {
   'Puri': '<path fill="#bd8767" d="M11 54V40h18V28h10L46 8h8l7 20h10v12h18v14Z"/><path stroke="#efd2a4" stroke-width="2" d="M32 32h36m-42 7h48M15 46h70M42 21h16"/><path fill="#735145" d="M45 54V44a5 5 0 0 1 10 0v10"/><path stroke="#af5547" stroke-width="2" d="M50 9V3h13"/>',
   'Bhubaneswar': '<path fill="#bf9274" d="M12 54V41h15l4-9h12l4-16h8l5 16h13l7 9h8v13Z"/><path fill="#9b7059" d="M44 31q0-18 7-24 7 6 9 24Zm-17 9 6-12 6 12m29 0 5-12 6 12"/><path stroke="#f3d6ad" stroke-width="2" d="M35 36h32M20 45h59M47 20h10m-11 6h13"/><path fill="#705445" d="M47 54V44a4 4 0 0 1 8 0v10"/>',
@@ -16,6 +16,16 @@ const landmarks = {
   'Chennai': '<path fill="#c38c69" d="M12 54v-8h8v-8h6v-8h6v-8h7v-8h22v8h7v8h6v8h6v8h8v8Z"/><path stroke="#e9c9a1" stroke-width="3" d="M32 29h36m-42 8h48m-54 8h60M39 21h22"/><path fill="#765849" d="M44 54V44a6 6 0 0 1 12 0v10"/>',
   'Hyderabad': '<path fill="#c2a2a0" d="M20 54V20h9v9h13v-6h16v6h13v-9h9v34H60V42q-10-17-20 0v12Z"/><path fill="#ab8183" d="M19 20V11l5-6 6 6v9m40 0V11l5-6 6 6v9M40 23l10-10 10 10"/><path stroke="#f2d2c1" stroke-width="3" d="M26 33v14m48-14v14"/>',
   'Bengaluru': '<path fill="#7b8e87" d="M10 54V27h9v-7h10v7h10v27m22 0V27h10v-7h10v7h9v27Z"/><path fill="#50878b" d="M35 54V20l7-7h16l7 7v34Z"/><path fill="#e8cf89" d="m43 14-4-9 9 3 2-6 3 6 8-3-4 9Z"/><path stroke="#d4e2ca" stroke-width="3" d="M17 36h15m-15 8h15m11-19h14m-14 8h14m-14 8h14m12-5h14m-14 8h14"/>',
+  'Varanasi': '<path fill="#6aa1ad" d="M0 48h100v16H0Z"/><path fill="#c49870" d="M7 48V28h15l7-12 9 12h14v9h15v11Z"/><path stroke="#eadaac" stroke-width="3" d="M12 34h33M15 42h44m16 13h16"/>',
+  'Amritsar': '<path fill="#6b9ca3" d="M0 51h100v13H0Z"/><path fill="#d2a44f" d="M17 51V33h16q1-19 17-20 16 1 17 20h16v18Z"/><path stroke="#f5da8d" stroke-width="3" d="M26 38v12m12-12v12m12-12v12m12-12v12m12-12v12"/>',
+  'Indore': '<path fill="#a97c63" d="M18 54V29h9v-7h16v-7h14v7h16v7h9v25Z"/><path fill="#dab593" d="M14 31h72v5H14Z"/><path fill="#714f47" d="M42 54V44a8 8 0 0 1 16 0v10Z"/>',
+  'Thiruvananthapuram': '<path fill="#b68e64" d="M11 54v-7h9v-8h7v-8h8v-7h7v-9h16v9h7v7h8v8h7v8h9v7Z"/><path stroke="#efd5a4" stroke-width="2" d="M19 46h62M27 38h46m-38-8h30m-24-7h18"/><path fill="#715646" d="M44 54V43h12v11Z"/>',
+  'Metro Network': '<path fill="#687d92" d="M10 52h80v4H10Z"/><rect x="15" y="27" width="70" height="24" rx="9" fill="#b66155"/><path stroke="#f2e2bb" stroke-width="7" d="M26 36h10m8 0h10m8 0h10"/>',
+  'Regional Airports': '<path fill="#e9e3ce" d="M14 34h29L57 13h7l-5 21h20l8-7h5l-4 14H14Z"/><path stroke="#68828a" stroke-width="3" d="M9 53h82"/>',
+  'Highway Authority': '<path fill="#657983" d="M14 64 45 33h11l30 31Z"/><path stroke="#eee1ad" stroke-width="2" stroke-dasharray="4 5" d="M50 36v28"/>',
+  'Coastal Freight': '<path fill="#6aa0b0" d="M0 43h100v21H0Z"/><path fill="#805c53" d="M11 43h80L77 55H23Z"/><path fill="#bc8e68" d="M22 29h17v14H22m19-14h17v14H41m19-14h17v14H60"/>',
+  'Fibre Network': '<path stroke="#596e9c" stroke-width="3" d="M20 42 50 17l31 25m-61 0h61"/><g fill="#616d96"><circle cx="20" cy="42" r="8"/><circle cx="50" cy="17" r="8"/><circle cx="81" cy="42" r="8"/></g>',
+  'Solar Grid': '<path fill="#4c6d9a" d="M14 28h62l12 23H25Z"/><path stroke="#acc5dd" stroke-width="2" d="m31 28 11 23m9-23 11 23m-42-11h63"/>',
 };
 
 const sky = { red: '#e9b9a6', gold: '#ecd19c', green: '#b5d4ae', blue: '#b9d2e8' };
@@ -27,7 +37,7 @@ export function cityArt(tile) {
   illustration.setAttribute('aria-hidden', 'true');
   illustration.setAttribute('focusable', 'false');
   illustration.innerHTML = `
-    <rect width="100" height="64" fill="${sky[tile.district]}"/>
+    <rect width="100" height="64" fill="${sky[tile.district] ?? '#b9d6d5'}"/>
     <circle cx="82" cy="13" r="9" fill="#fff0bf"/>
     <path fill="#f9ebd8" opacity=".65" d="M6 16q8-8 17 0h13v2H6Zm54 11q6-5 12 0h13v2H60Z"/>
     <path fill="#a2ad83" d="M0 50q21-11 47 0t53 0v14H0Z"/>

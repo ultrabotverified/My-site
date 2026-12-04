@@ -1,4 +1,5 @@
 const property = (name, district, price, rent) => ({ name, district, price, rent });
+const service = (name, price, rent) => ({ name, price, rent, service: true });
 export const board = [
   { name: 'Start', type: 'start' },
   property('Puri', 'red', 800, 100),
@@ -6,24 +7,36 @@ export const board = [
   { name: 'Chance', type: 'chance' },
   property('Kolkata', 'red', 1000, 140),
   property('Guwahati', 'red', 1100, 160),
+  property('Varanasi', 'red', 1150, 160),
+  service('Metro Network', 1550, 280),
+  { name: 'Income Tax', type: 'tax', fee: 350 },
   { name: 'Jail', type: 'jail' },
   property('Patna', 'gold', 1300, 170),
   property('Lucknow', 'gold', 1450, 200),
   { name: 'Community Chest', type: 'community' },
   property('Jaipur', 'gold', 1600, 230),
   property('Delhi', 'gold', 1750, 260),
+  property('Amritsar', 'gold', 1850, 270),
+  service('Regional Airports', 1950, 330),
+  service('Highway Authority', 1600, 290),
   { name: 'Rest House', type: 'rest' },
   property('Ahmedabad', 'green', 1900, 280),
   property('Surat', 'green', 2050, 300),
   { name: 'Chance', type: 'chance' },
   property('Pune', 'green', 2200, 320),
   property('Mumbai', 'green', 2350, 350),
+  property('Indore', 'green', 2400, 360),
+  service('Coastal Freight', 1800, 320),
+  { name: 'City Maintenance', type: 'tax', fee: 450 },
   { name: 'Club', type: 'club' },
   property('Kochi', 'blue', 2500, 380),
   property('Chennai', 'blue', 2700, 420),
   { name: 'Community Chest', type: 'community' },
   property('Hyderabad', 'blue', 2900, 460),
   property('Bengaluru', 'blue', 3100, 500),
+  property('Thiruvananthapuram', 'blue', 3200, 520),
+  service('Fibre Network', 1750, 310),
+  service('Solar Grid', 2000, 360),
 ];
 
 export const groups = {
@@ -71,6 +84,7 @@ export function newGame(humans) {
 
 export function rentAt(game, index) {
   const tile = board[index];
+  if (tile.service) return tile.rent;
   const owner = game.owners[index];
   const complete = owner !== null && board.every((other, i) =>
     other.district !== tile.district || game.owners[i] === owner);
@@ -85,7 +99,7 @@ export function buildingCost(index) {
 }
 
 export function canBuild(game, index) {
-  return game.phase === 'end' && !game.players[game.turn].out && game.owners[index] === game.turn &&
+  return game.phase === 'end' && !game.players[game.turn].out && game.owners[index] === game.turn && !board[index].service &&
     game.levels[index] < 4 && game.players[game.turn].cash >= buildingCost(index);
 }
 
@@ -149,6 +163,9 @@ export function roll(game, dice) {
     const rent = rentAt(game, player.position);
     report(game, player.name + ' paid ' + money(rent) + ' in rent to ' + game.players[owner].name + ' at ' + tile.name + '.');
     charge(game, rent, owner);
+  } else if (tile.type === 'tax') {
+    report(game, player.name + ' owes ' + money(tile.fee) + ' for ' + tile.name + '.');
+    charge(game, tile.fee);
   } else if (tile.type === 'club') {
     report(game, player.name + ' owes a Club fee of ' + money(clubFee) + '.');
     charge(game, clubFee);
@@ -252,7 +269,7 @@ export function endTurn(game) {
 export function computerOffer(game, id, index) {
   const player = game.players[id];
   const tile = board[index];
-  const partner = board.some((other, i) => other.district === tile.district && game.owners[i] === id);
+  const partner = !tile.service && board.some((other, i) => other.district === tile.district && game.owners[i] === id);
   return Math.min(player.cash - (partner ? 500 : 1000), Math.floor(tile.price * (partner ? 1.15 : 1)));
 }
 

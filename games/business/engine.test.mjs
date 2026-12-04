@@ -13,7 +13,7 @@ test('a local player buys a property and collects double rent for a complete dis
   buy(game);
   assert.equal(game.owners[2], 0);
   assert.equal(game.players[0].cash, openingCash - 900);
-  for (const index of [1, 4, 5]) game.owners[index] = 0;
+  for (const index of [1, 4, 5, 6]) game.owners[index] = 0;
   endTurn(game);
   roll(game, [1, 1]);
   assert.equal(rentAt(game, 2), 240);
@@ -56,7 +56,7 @@ test('a passed auction leaves the property available and disallows an unaffordab
 
 test('passing Start pays income and an odd Chance roll can bankrupt a player', () => {
   const game = newGame(1);
-  game.players[0].position = 22;
+  game.players[0].position = board.length - 2;
   roll(game, [1, 1]);
   assert.equal(game.players[0].position, 0);
   assert.equal(game.players[0].cash, openingCash + salary);
@@ -124,13 +124,14 @@ test('computer players complete 100 matches with consistent ownership and balanc
 
 test('the four corner spaces have distinct movement and payment effects', () => {
   const game = newGame(4);
-  roll(game, [3, 3]);
+  roll(game, [4, 5]);
   assert.equal(game.players[0].skip, 'Jail');
   endTurn(game);
+  game.players[1].position = 6;
   roll(game, [6, 6]);
   assert.equal(game.players[1].skip, 'Rest House');
   endTurn(game);
-  game.players[2].position = 12;
+  game.players[2].position = 21;
   roll(game, [3, 3]);
   assert.equal(game.players[2].cash, openingCash - clubFee);
   endTurn(game);
@@ -152,6 +153,7 @@ test('Chance and Community Chest use the original roll total for direction and s
   assert.ok(diceEvent('community', 4).amount < 0);
   assert.notEqual(diceEvent('community', 4).amount, diceEvent('community', 6).amount);
   const game = newGame(1);
+  game.players[0].position = 3;
   roll(game, [4, 5]);
   assert.equal(game.players[0].cash, openingCash + diceEvent('community', 9).amount);
 });
@@ -159,7 +161,7 @@ test('Chance and Community Chest use the original roll total for direction and s
 test('red cities cost less and gain more developed rent than blue cities', () => {
   const game = newGame(1);
   const red = 1;
-  const blue = 23;
+  const blue = board.findIndex(tile => tile.name === 'Bengaluru');
   game.phase = 'end';
   game.owners[red] = game.owners[blue] = 0;
   assert.ok(board[red].price < board[blue].price);
@@ -175,4 +177,19 @@ test('red cities cost less and gain more developed rent than blue cities', () =>
   assert.equal(netWorth(game, 0), before);
   build(game, red);
   assert.equal(game.levels[red], 4);
+});
+
+test('the expanded board has twenty cities, six services, and four evenly spaced corners', () => {
+  assert.equal(board.length, 36);
+  assert.equal(board.filter(tile => tile.district).length, 20);
+  assert.equal(board.filter(tile => tile.service).length, 6);
+  assert.deepEqual([0, 9, 18, 27].map(index => board[index].type), ['start', 'jail', 'rest', 'club']);
+  const game = newGame(1);
+  const metro = board.findIndex(tile => tile.name === 'Metro Network');
+  game.players[0].position = metro - 2;
+  roll(game, [1, 1]);
+  buy(game);
+  build(game, metro);
+  assert.equal(game.levels[metro], 0);
+  assert.equal(rentAt(game, metro), board[metro].rent);
 });

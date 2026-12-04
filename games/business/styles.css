@@ -57,13 +57,13 @@ h1 { font-size: clamp(2.1rem, 5vw, 3.5rem); margin: 0; line-height: 1; letter-sp
 .board-wrap { padding: .65rem; }
 .board {
   display: grid;
-  grid-template: repeat(7, minmax(4.7rem, 1fr)) / repeat(7, minmax(0, 1fr));
+  grid-template: repeat(10, minmax(3.65rem, 1fr)) / repeat(10, minmax(0, 1fr));
   aspect-ratio: 1.12;
   gap: .28rem;
   isolation: isolate;
 }
 .center {
-  grid-area: 2 / 2 / 7 / 7;
+  grid-area: 2 / 2 / 10 / 10;
   position: relative;
   overflow: hidden;
   display: grid;
@@ -180,7 +180,7 @@ dialog li { margin-bottom: .55rem; }
   .intro { align-items: start; }
   .round { font-size: .77rem; padding: .35rem; }
   .board-wrap { padding: .3rem; }
-  .board { gap: .16rem; aspect-ratio: auto; grid-template-rows: repeat(7, minmax(3.65rem, auto)); }
+  .board { gap: .16rem; aspect-ratio: auto; grid-template-rows: repeat(10, minmax(3rem, auto)); }
   .tile { padding: .16rem .12rem; }
   .tile-name { font-size: .66rem; }
   .tile-meta { font-size: .62rem; }
@@ -333,4 +333,11 @@ dialog { max-height: 85dvh; }
   .chance-guide { inset: .45rem auto auto .45rem; }
   .community-guide { inset: auto .45rem .45rem auto; }
   .center::before { inset: .22rem; }
+}
+
+.service { --district: #3c5964; --band-text: white; }
+.tile.tax { --district: #caa178; }
+@media (max-width: 580px) {
+  .tile-name { font-size: clamp(.48rem, 1.8vw, .66rem); }
+  .tile-meta { font-size: .54rem; }
 }

@@ -8,7 +8,7 @@ import { cityArt } from './city-art.mjs';
 const $ = id => document.getElementById(id);
 const colors = ['#69e1bd', '#ffae76', '#c3a6ff', '#7ab8ff'];
 const diceFaces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-const symbols = { start: '◆', chance: '✦', community: '▣', jail: '▥', rest: '✿', club: '♣' };
+const symbols = { start: '◆', chance: '✦', community: '▣', jail: '▥', rest: '✿', club: '♣', tax: '▤' };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const setup = $('setup');
 const rules = $('rules');
@@ -28,14 +28,15 @@ function node(tag, className, content) {
 }
 
 function coordinates(index) {
-  if (index < 7) return [1, index + 1];
-  if (index < 13) return [index - 5, 7];
-  if (index < 19) return [7, 19 - index];
-  return [25 - index, 1];
+  const edge = board.length / 4;
+  const side = Math.floor(index / edge);
+  const offset = index % edge;
+  return [[1, 1 + offset], [1 + offset, edge + 1],
+    [edge + 1, edge + 1 - offset], [edge + 1 - offset, 1]][side];
 }
 
 const tiles = board.map((tile, index) => {
-  const button = node('button', 'tile ' + (tile.district ?? tile.type));
+  const button = node('button', 'tile ' + (tile.district ?? (tile.service ? 'service' : tile.type)));
   button.type = 'button';
   [button.style.gridRow, button.style.gridColumn] = coordinates(index);
   const title = node('span', 'tile-name', tile.name);
@@ -65,6 +66,7 @@ function describeTile() {
     community: 'Odd rolls earn a grant. Even rolls pay into the community fund.',
     jail: 'Miss your next turn.', rest: 'Take a break and miss your next turn.',
     club: 'Pay a ' + money(clubFee) + ' entry fee.',
+    tax: 'Pay ' + money(tile.fee ?? 0) + ' to the bank.',
   };
   const detail = $('tile-detail');
   const level = game.levels[inspected];
@@ -72,14 +74,15 @@ function describeTile() {
   const text = tile.name + ' · ' + (tile.price
     ? (owner === null ? 'Unowned · ' + money(tile.price) : 'Owned by ' + game.players[owner].name) +
       ' · ' + money(rentAt(game, inspected)) + ' rent' +
-      (level === 4 ? ' · Hotel' : ' · ' + level + (level === 1 ? ' house' : ' houses')) +
-      ' · ' + group.name + ' group'
+      (tile.service ? ' · Service' :
+        (level === 4 ? ' · Hotel' : ' · ' + level + (level === 1 ? ' house' : ' houses')) +
+        ' · ' + group.name + ' group')
     : effects[tile.type]);
   detail.replaceChildren();
   if (tile.price) detail.append(cityArt(tile));
   const summary = node('div', 'deed-summary');
   summary.append(node('span', '', text));
-  if (tile.price) summary.append(node('small', '', 'Build for ' + money(buildingCost(inspected)) +
+  if (group) summary.append(node('small', '', 'Build for ' + money(buildingCost(inspected)) +
     ' per step · Each house adds ' + money(group.houseRent) + ' rent · Hotel adds another ' +
     money(group.hotelRent)));
   detail.append(summary);
