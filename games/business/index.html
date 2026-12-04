@@ -23,16 +23,19 @@
     </header>
     <div class="layout">
       <section class="board-wrap" aria-label="City Exchange board">
-        <div id="board" class="board">
-          <div class="center">
-            <div class="center-content">
-              <p class="board-title" aria-hidden="true">City Exchange</p>
-              <div id="dice" class="dice" role="img" aria-label="Dice showing 1 and 1"><span>⚀</span><span>⚀</span></div>
-              <p id="roll-total">Ready to roll</p>
-            </div>
-            <div class="board-events" aria-label="Dice outcomes">
-              <section class="board-events-panel" id="even-events" aria-label="Even dice totals" tabindex="0"></section>
-              <section class="board-events-panel" id="odd-events" aria-label="Odd dice totals" tabindex="0"></section>
+        <button type="button" class="outline board-zoom" id="board-zoom" aria-controls="board" aria-pressed="false">Enlarge board</button>
+        <div class="board-scroll" id="board-scroll">
+          <div id="board" class="board">
+            <div class="center">
+              <div class="center-content">
+                <p class="board-title" aria-hidden="true">City Exchange</p>
+                <div id="dice" class="dice" role="img" aria-label="Dice showing 1 and 1"><span>⚀</span><span>⚀</span></div>
+                <p id="roll-total">Ready to roll</p>
+              </div>
+              <div class="board-events" aria-label="Dice outcomes">
+                <section class="board-events-panel" id="even-events" aria-label="Even dice totals" tabindex="0"></section>
+                <section class="board-events-panel" id="odd-events" aria-label="Odd dice totals" tabindex="0"></section>
+              </div>
             </div>
           </div>
         </div>

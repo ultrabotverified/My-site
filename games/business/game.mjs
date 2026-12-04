@@ -11,6 +11,13 @@ const colors = ['#69e1bd', '#ffae76', '#c3a6ff', '#7ab8ff'];
 const diceFaces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 const symbols = { start: '◆', chance: '✦', community: '▣', jail: '▥', rest: '✿', club: '♣', income: '▤', wealth: '▤' };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const zoom = $('board-zoom');
+zoom.addEventListener('click', () => {
+  const enlarged = $('board-scroll').classList.toggle('enlarged');
+  zoom.textContent = enlarged ? 'Fit board' : 'Enlarge board';
+  zoom.setAttribute('aria-pressed', String(enlarged));
+});
+
 const setup = $('setup');
 const rules = $('rules');
 let game = newGame(1);
@@ -39,6 +46,7 @@ function coordinates(index) {
 const tiles = board.map((tile, index) => {
   const button = node('button', 'tile ' + (tile.district ?? (tile.service ? 'service' : tile.type)));
   button.type = 'button';
+  button.title = tile.name;
   [button.style.gridRow, button.style.gridColumn] = coordinates(index);
   const title = node('span', 'tile-name', tile.name);
   const meta = node('span', 'tile-meta', tile.price ? money(tile.price) : symbols[tile.type]);
@@ -389,8 +397,12 @@ $('rules-button').addEventListener('click', () => {
 for (const [parity, remainder] of [['even', 0], ['odd', 1]]) {
   const panel = $(parity + '-events');
   for (const [type, events] of Object.entries(eventTables)) {
-    panel.append(node('h3', '', type === 'chance' ? 'Chance' : 'Community Chest'));
+    const name = type === 'chance' ? 'Chance' : 'Community Chest';
+    const group = node('div', 'board-event-group');
+    group.append(node('h3', '', name));
     const list = node('ul', '');
+    list.tabIndex = 0;
+    list.setAttribute('aria-label', name + ' outcomes for ' + parity + ' sums');
     events.forEach(({ label, amount, action }, index) => {
       const total = index + 2;
       if (total % 2 !== remainder) return;
@@ -402,7 +414,8 @@ for (const [parity, remainder] of [['even', 0], ['odd', 1]]) {
       row.append(node('strong', '', total), node('span', 'event-name', label), node('b', '', effect));
       list.append(row);
     });
-    panel.append(list);
+    group.append(list);
+    panel.append(group);
   }
 }
 
