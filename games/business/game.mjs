@@ -2,6 +2,7 @@ import {
   board, rounds, money, newGame, rentAt, roll, buy, startAuction,
   minimumBid, auctionAction, endTurn, computerOffer, levy, salary, netWorth,
 } from './engine.mjs';
+import { cityArt } from './city-art.mjs';
 
 const $ = id => document.getElementById(id);
 const colors = ['#69e1bd', '#ffae76', '#c3a6ff', '#7ab8ff'];
@@ -38,7 +39,9 @@ const tiles = board.map((tile, index) => {
   const title = node('span', 'tile-name', tile.name);
   const meta = node('span', 'tile-meta', tile.price ? money(tile.price) : symbols[tile.type]);
   const tokens = node('span', 'tokens');
-  button.append(title, meta, tokens);
+  button.append(title);
+  if (tile.price) button.append(cityArt(tile));
+  button.append(meta, tokens);
   button.addEventListener('click', () => {
     inspected = index;
     describeTile();
@@ -59,10 +62,14 @@ function describeTile() {
     news: 'Draw a market event.', park: 'Take a break here. There is no charge.',
     levy: 'Pay ' + money(levy) + ' to the city.',
   };
-  $('tile-detail').textContent = tile.name + ' · ' + (tile.price
+  const detail = $('tile-detail');
+  const text = tile.name + ' · ' + (tile.price
     ? (owner === null ? 'Unowned · ' + money(tile.price) : 'Owned by ' + game.players[owner].name) +
       ' · ' + money(rentAt(game, inspected)) + ' rent'
     : effects[tile.type]);
+  detail.replaceChildren();
+  if (tile.price) detail.append(cityArt(tile));
+  detail.append(node('span', '', text));
 }
 
 function renderBoard() {

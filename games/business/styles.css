@@ -217,3 +217,34 @@ dialog li { margin-bottom: .55rem; }
 @media (prefers-reduced-motion: reduce) {
   .dice.rolling span { animation: none; }
 }
+
+/* Illustrated property cards use a light print palette around the city board. */
+.tile:has(.city-art) {
+  background: #eee5d2;
+  color: #1c3236;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  text-align: center;
+}
+.tile:has(.city-art):hover { background: #fff3da; }
+.tile:has(.city-art).current { background: #fff1cc; outline: 2px solid var(--accent); z-index: 1; }
+.tile:has(.city-art) .tile-meta { color: #3c5152; line-height: 1; }
+.tile:has(.city-art) .tokens {
+  grid-area: 2 / 1;
+  align-self: end;
+  margin: 0 0 2px;
+  justify-content: center;
+  pointer-events: none;
+}
+.tile:has(.city-art) .token { box-shadow: 0 0 0 1px #233739; }
+.city-art { display: block; width: 100%; max-height: 100%; border-radius: .2rem; }
+.tile > .city-art { grid-area: 2 / 1; }
+.tile-detail { display: flex; align-items: center; gap: .7rem; }
+.tile-detail .city-art { width: clamp(3.75rem, 12vw, 6rem); flex-shrink: 0; }
+
+@media (max-width: 580px) {
+  .tile:has(.city-art) { gap: .1rem; }
+  .tile:has(.city-art) .city-art { min-height: .85rem; }
+}
