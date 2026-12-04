@@ -1,13 +1,14 @@
 import {
   board, rounds, money, newGame, rentAt, roll, buy, startAuction,
-  minimumBid, auctionAction, endTurn, computerOffer, levy, salary, netWorth,
+  minimumBid, auctionAction, endTurn, computerOffer, clubFee, salary, netWorth,
+  buildingCost, canBuild, build, computerBuild, groups,
 } from './engine.mjs';
 import { cityArt } from './city-art.mjs';
 
 const $ = id => document.getElementById(id);
 const colors = ['#69e1bd', '#ffae76', '#c3a6ff', '#7ab8ff'];
 const diceFaces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-const symbols = { start: '◆', news: '✦', park: '✿', levy: '▤' };
+const symbols = { start: '◆', chance: '✦', community: '▣', jail: '▥', rest: '✿', club: '♣' };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const setup = $('setup');
 const rules = $('rules');
@@ -17,6 +18,7 @@ let rollTimer;
 let animation;
 let computerTimer;
 let inspected = null;
+let movingTo = null;
 
 function node(tag, className, content) {
   const element = document.createElement(tag);
@@ -59,30 +61,47 @@ function describeTile() {
   const owner = game.owners[inspected];
   const effects = {
     start: 'Collect ' + money(salary) + ' when you pass or land here.',
-    news: 'Draw a market event.', park: 'Take a break here. There is no charge.',
-    levy: 'Pay ' + money(levy) + ' to the city.',
+    chance: 'Even rolls earn a trade bonus. Odd rolls cost money for repairs.',
+    community: 'Odd rolls earn a grant. Even rolls pay into the community fund.',
+    jail: 'Miss your next turn.', rest: 'Take a break and miss your next turn.',
+    club: 'Pay a ' + money(clubFee) + ' entry fee.',
   };
   const detail = $('tile-detail');
+  const level = game.levels[inspected];
+  const group = groups[tile.district];
   const text = tile.name + ' · ' + (tile.price
     ? (owner === null ? 'Unowned · ' + money(tile.price) : 'Owned by ' + game.players[owner].name) +
-      ' · ' + money(rentAt(game, inspected)) + ' rent'
+      ' · ' + money(rentAt(game, inspected)) + ' rent' +
+      (level === 4 ? ' · Hotel' : ' · ' + level + (level === 1 ? ' house' : ' houses')) +
+      ' · ' + group.name + ' group'
     : effects[tile.type]);
   detail.replaceChildren();
   if (tile.price) detail.append(cityArt(tile));
-  detail.append(node('span', '', text));
+  const summary = node('div', 'deed-summary');
+  summary.append(node('span', '', text));
+  if (tile.price) summary.append(node('small', '', 'Build for ' + money(buildingCost(inspected)) +
+    ' per step · Each house adds ' + money(group.houseRent) + ' rent · Hotel adds another ' +
+    money(group.hotelRent)));
+  detail.append(summary);
 }
 
 function renderBoard() {
   board.forEach((tile, index) => {
     const { button, meta, tokens } = tiles[index];
     const owner = game.owners[index];
-    const present = game.players.flatMap((player, id) => player.position === index && !player.out ? [id] : []);
-    button.classList.toggle('current', game.players[game.turn].position === index && game.phase !== 'finished');
+    const positionOf = (player, id) => id === game.turn && movingTo !== null ? movingTo : player.position;
+    const present = game.players.flatMap((player, id) => positionOf(player, id) === index && !player.out ? [id] : []);
+    button.classList.toggle('current', positionOf(game.players[game.turn], game.turn) === index && game.phase !== 'finished');
     button.style.setProperty('--owner', owner === null ? 'transparent' : colors[owner]);
-    if (tile.price) meta.textContent = owner === null ? money(tile.price) : money(rentAt(game, index)) + ' rent';
+    if (tile.price) {
+      const level = game.levels[index];
+      meta.textContent = owner === null ? money(tile.price) : money(rentAt(game, index)) +
+        (level === 4 ? ' · H' : level ? ' · ' + level + '⌂' : '');
+    }
     tokens.replaceChildren(...present.map(id => {
       const token = node('span', 'token', String(id + 1));
       token.style.background = colors[id];
+      token.dataset.player = id;
       token.setAttribute('aria-hidden', 'true');
       return token;
     }));
@@ -132,7 +151,7 @@ function renderActions() {
   if (game.phase === 'finished') {
     actions.append(control('Play again', 'primary', openSetup));
   } else if (rolling || player.cpu) {
-    actions.append(node('p', 'waiting', rolling ? 'Rolling dice…' : player.name + ' is taking its turn…'));
+    actions.append(node('p', 'waiting', rolling ? (movingTo === null ? 'Rolling dice…' : 'Moving around the board…') : player.name + ' is taking its turn…'));
   } else if (game.phase === 'roll') {
     actions.append(control('Roll dice', 'primary', animateRoll));
   } else if (game.phase === 'property') {
@@ -145,7 +164,7 @@ function renderActions() {
     const min = minimumBid(game);
     const auction = game.auction;
     const form = node('form', 'bid-form');
-    const label = node('label', '', 'Your bid ($)');
+    const label = node('label', '', 'Your bid (₹)');
     label.htmlFor = 'bid';
     const input = node('input', '');
     Object.assign(input, { id: 'bid', type: 'number', min, max: player.cash, required: true,
@@ -163,6 +182,25 @@ function renderActions() {
       game.players[auction.leader].name + ' leads at ' + money(auction.high) + ' · minimum ' + money(min)),
     form, control('Pass', 'outline', () => auctionAction(game, null)));
   } else {
+    const buildable = board.flatMap((tile, index) => canBuild(game, index) ? [index] : []);
+    if (buildable.length) {
+      const form = node('form', 'build-form');
+      const picker = node('select', '');
+      picker.setAttribute('aria-label', 'City to develop');
+      for (const index of buildable) {
+        const level = game.levels[index];
+        const option = node('option', '', board[index].name + ' · ' +
+          (level === 3 ? 'Hotel' : 'House ' + (level + 1)) + ' · ' + money(buildingCost(index)));
+        option.value = index;
+        picker.append(option);
+      }
+      if (buildable.includes(inspected)) picker.value = inspected;
+      form.append(picker, control('Build', 'outline', () => {
+        inspected = Number(picker.value);
+        build(game, inspected);
+      }));
+      actions.append(form);
+    }
     actions.append(control('End turn', 'primary', () => endTurn(game)));
   }
 }
@@ -196,13 +234,10 @@ function animateRoll() {
   const result = randomDice();
   const human = !game.players[game.turn].cpu;
   rolling = true;
+  const total = result[0] + result[1];
   const finishRoll = () => {
-    clearInterval(animation);
+    movingTo = null;
     rolling = false;
-    $('dice').classList.remove('rolling');
-    showDice(result);
-    $('dice').setAttribute('aria-label', 'Dice showing ' + result.join(' and '));
-    $('roll-total').textContent = 'Rolled ' + (result[0] + result[1]);
     roll(game, result);
     inspected = game.players[game.turn].position;
     render();
@@ -215,7 +250,36 @@ function animateRoll() {
     showDice(randomDice());
     animation = setInterval(() => showDice(randomDice()), 85);
   }
-  rollTimer = setTimeout(finishRoll, reducedMotion.matches ? 0 : 620);
+  rollTimer = setTimeout(() => {
+    clearInterval(animation);
+    $('dice').classList.remove('rolling');
+    showDice(result);
+    $('dice').setAttribute('aria-label', 'Dice showing ' + result.join(' and '));
+    $('roll-total').textContent = 'Rolled ' + total;
+    if (reducedMotion.matches) {
+      finishRoll();
+      return;
+    }
+    const start = game.players[game.turn].position;
+    let step = 0;
+    const move = () => {
+      const selector = '#board .token[data-player="' + game.turn + '"]';
+      const previous = document.querySelector(selector)?.getBoundingClientRect();
+      movingTo = (start + ++step) % board.length;
+      renderBoard();
+      const token = document.querySelector(selector);
+      if (previous && token) {
+        const next = token.getBoundingClientRect();
+        token.animate([
+          { transform: 'translate(' + (previous.x - next.x) + 'px, ' + (previous.y - next.y) + 'px)' },
+          { transform: 'translate(0, 0)' },
+        ], { duration: 112, easing: 'ease-out' });
+      }
+      if (step === 1) renderActions();
+      rollTimer = setTimeout(step === total ? finishRoll : move, 125);
+    };
+    move();
+  }, reducedMotion.matches ? 0 : 620);
 }
 
 function scheduleComputer() {
@@ -231,7 +295,10 @@ function scheduleComputer() {
     } else if (game.phase === 'auction') {
       const bid = minimumBid(game);
       auctionAction(game, bid <= computerOffer(game, id, game.auction.index) ? bid : null);
-    } else endTurn(game);
+    } else {
+      if (game.phase === 'end') computerBuild(game);
+      endTurn(game);
+    }
     render();
   }, reducedMotion.matches ? 150 : 550);
 }
@@ -255,6 +322,7 @@ $('setup-form').addEventListener('submit', event => {
   clearTimeout(rollTimer);
   clearInterval(animation);
   rolling = false;
+  movingTo = null;
   inspected = null;
   game = newGame(Number($('humans').value));
   $('dice').classList.remove('rolling');

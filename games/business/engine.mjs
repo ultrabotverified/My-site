@@ -1,43 +1,54 @@
 const property = (name, district, price, rent) => ({ name, district, price, rent });
 export const board = [
-  { name: 'City Hall', type: 'start' },
-  property('Foundry Row', 'industrial', 90, 20),
-  property('Canal Works', 'industrial', 110, 25),
-  { name: 'Market News', type: 'news' },
-  property('Juniper Lane', 'garden', 120, 30),
-  property('Botanic Walk', 'garden', 140, 35),
-  { name: 'Central Park', type: 'park' },
-  property('Lantern Market', 'market', 150, 40),
-  property('Exchange Square', 'market', 170, 45),
-  { name: 'City Levy', type: 'levy' },
-  property('Marina Point', 'waterfront', 180, 50),
-  property('Harbor Quay', 'waterfront', 200, 55),
-  { name: 'Union Station', type: 'park' },
-  property('Gallery Lane', 'arts', 190, 50),
-  property('Opera Terrace', 'arts', 220, 60),
-  { name: 'Market News', type: 'news' },
-  property('Circuit Avenue', 'tech', 230, 65),
-  property('Innovation Park', 'tech', 250, 70),
-  { name: 'Riverside Park', type: 'park' },
-  property('Civic Plaza', 'civic', 250, 70),
-  property('Embassy Row', 'civic', 270, 75),
-  { name: 'Market News', type: 'news' },
-  property('Summit Tower', 'skyline', 290, 80),
-  property('Crown Boulevard', 'skyline', 320, 90),
+  { name: 'Start', type: 'start' },
+  property('Puri', 'red', 800, 100),
+  property('Bhubaneswar', 'red', 900, 120),
+  { name: 'Chance', type: 'chance' },
+  property('Kolkata', 'red', 1000, 140),
+  property('Guwahati', 'red', 1100, 160),
+  { name: 'Jail', type: 'jail' },
+  property('Patna', 'gold', 1300, 170),
+  property('Lucknow', 'gold', 1450, 200),
+  { name: 'Community Chest', type: 'community' },
+  property('Jaipur', 'gold', 1600, 230),
+  property('Delhi', 'gold', 1750, 260),
+  { name: 'Rest House', type: 'rest' },
+  property('Ahmedabad', 'green', 1900, 280),
+  property('Surat', 'green', 2050, 300),
+  { name: 'Chance', type: 'chance' },
+  property('Pune', 'green', 2200, 320),
+  property('Mumbai', 'green', 2350, 350),
+  { name: 'Club', type: 'club' },
+  property('Kochi', 'blue', 2500, 380),
+  property('Chennai', 'blue', 2700, 420),
+  { name: 'Community Chest', type: 'community' },
+  property('Hyderabad', 'blue', 2900, 460),
+  property('Bengaluru', 'blue', 3100, 500),
 ];
 
-export const rounds = 12;
-export const salary = 120;
-export const openingCash = 700;
-export const levy = 65;
-const increment = 10;
-const news = [
-  ['An infrastructure grant pays you', 90],
-  ['Emergency repairs cost you', -70],
-  ['A business rebate pays you', 55],
-  ['A permit renewal costs you', -40],
-];
-export const money = value => '$' + value.toLocaleString('en-US');
+export const groups = {
+  red: { name: 'Red', houseRent: 260, hotelRent: 1150 },
+  gold: { name: 'Gold', houseRent: 180, hotelRent: 700 },
+  green: { name: 'Green', houseRent: 120, hotelRent: 430 },
+  blue: { name: 'Blue', houseRent: 60, hotelRent: 200 },
+};
+export const rounds = 20;
+export const salary = 2000;
+export const openingCash = 8500;
+export const clubFee = 300;
+const increment = 100;
+
+export function diceEvent(type, total) {
+  const even = total % 2 === 0;
+  if (type === 'chance') {
+    return even ? { label: 'Trade bonus', amount: total * 90 }
+      : { label: 'Unexpected repairs', amount: -total * 65 };
+  }
+  return even ? { label: 'Community fundraiser contribution', amount: -total * 40 }
+    : { label: 'Community enterprise grant', amount: total * 70 };
+}
+
+export const money = value => '₹' + value.toLocaleString('en-IN');
 const report = (game, message) => {
   game.message = message;
   game.log.unshift(message);
@@ -48,9 +59,10 @@ export function newGame(humans) {
   return {
     players: names.map((name, id) => ({
       name: humans === 1 || id >= humans ? name : 'Player ' + (id + 1),
-      cpu: id >= humans, cash: openingCash, position: 0, out: false,
+      cpu: id >= humans, cash: openingCash, position: 0, out: false, skip: null,
     })),
     owners: board.map(() => null),
+    levels: board.map(() => 0),
     turn: 0, round: 1, phase: 'roll', dice: [1, 1], log: [],
     message: 'Roll the dice to start your first turn.',
     auction: null, winners: [],
@@ -62,12 +74,32 @@ export function rentAt(game, index) {
   const owner = game.owners[index];
   const complete = owner !== null && board.every((other, i) =>
     other.district !== tile.district || game.owners[i] === owner);
-  return tile.rent * (complete ? 2 : 1);
+  const group = groups[tile.district];
+  const level = game.levels[index];
+  const bonus = level === 4 ? 3 * group.houseRent + group.hotelRent : level * group.houseRent;
+  return tile.rent * (complete ? 2 : 1) + bonus;
+}
+
+export function buildingCost(index) {
+  return Math.ceil(board[index].price / 100) * 50;
+}
+
+export function canBuild(game, index) {
+  return game.phase === 'end' && !game.players[game.turn].out && game.owners[index] === game.turn &&
+    game.levels[index] < 4 && game.players[game.turn].cash >= buildingCost(index);
+}
+
+export function build(game, index) {
+  if (!canBuild(game, index)) return;
+  const player = game.players[game.turn];
+  player.cash -= buildingCost(index);
+  const level = ++game.levels[index];
+  report(game, player.name + ' built a ' + (level === 4 ? 'hotel' : 'house') + ' in ' + board[index].name + '.');
 }
 
 export function netWorth(game, id) {
   return game.players[id].cash + board.reduce((total, tile, index) =>
-    total + (game.owners[index] === id ? tile.price : 0), 0);
+    total + (game.owners[index] === id ? tile.price + game.levels[index] * buildingCost(index) : 0), 0);
 }
 
 function finish(game) {
@@ -89,20 +121,22 @@ function charge(game, amount, creditor = null) {
   if (paid === amount) return;
   player.out = true;
   game.owners.forEach((owner, index) => {
-    if (owner === game.turn) game.owners[index] = creditor;
+    if (owner !== game.turn) return;
+    game.owners[index] = creditor;
+    if (creditor === null) game.levels[index] = 0;
   });
   report(game, player.name + ' could only pay ' + money(paid) + ' and went bankrupt.');
   if (game.players.filter(candidate => !candidate.out).length === 1) finish(game);
 }
 
-export function roll(game, dice, random = Math.random) {
+export function roll(game, dice) {
   if (game.phase !== 'roll') return;
   game.dice = dice;
   const player = game.players[game.turn];
   const destination = player.position + dice[0] + dice[1];
   if (destination >= board.length) {
     player.cash += salary;
-    report(game, player.name + ' collected ' + money(salary) + ' at City Hall.');
+    report(game, player.name + ' collected ' + money(salary) + ' at Start.');
   }
   player.position = destination % board.length;
   const tile = board[player.position];
@@ -115,14 +149,19 @@ export function roll(game, dice, random = Math.random) {
     const rent = rentAt(game, player.position);
     report(game, player.name + ' paid ' + money(rent) + ' in rent to ' + game.players[owner].name + ' at ' + tile.name + '.');
     charge(game, rent, owner);
-  } else if (tile.type === 'levy') {
-    report(game, player.name + ' owes a city levy of ' + money(levy) + '.');
-    charge(game, levy);
-  } else if (tile.type === 'news') {
-    const [headline, amount] = news[Math.floor(random() * news.length)];
-    report(game, headline + ' ' + money(Math.abs(amount)) + ' (' + player.name + ').');
+  } else if (tile.type === 'club') {
+    report(game, player.name + ' owes a Club fee of ' + money(clubFee) + '.');
+    charge(game, clubFee);
+  } else if (tile.type === 'chance' || tile.type === 'community') {
+    const total = dice[0] + dice[1];
+    const { label, amount } = diceEvent(tile.type, total);
+    report(game, tile.name + ' · rolled ' + total + ' · ' + label + ' · ' +
+      (amount > 0 ? '+' : '−') + money(Math.abs(amount)) + ' (' + player.name + ').');
     if (amount > 0) player.cash += amount;
     else charge(game, -amount);
+  } else if (tile.type === 'jail' || tile.type === 'rest') {
+    player.skip = tile.name;
+    report(game, player.name + ' landed at ' + tile.name + ' and will miss the next turn.');
   } else {
     report(game, player.name + ' landed on ' + tile.name + '.');
   }
@@ -186,7 +225,7 @@ export function auctionAction(game, amount) {
 }
 
 export function endTurn(game) {
-  if (game.phase !== 'end') return;
+  if (game.phase !== 'end' && game.phase !== 'skip') return;
   do {
     game.turn++;
     if (game.turn === game.players.length) {
@@ -199,6 +238,13 @@ export function endTurn(game) {
       return;
     }
   } while (game.players[game.turn].out);
+  const player = game.players[game.turn];
+  if (player.skip) {
+    game.phase = 'skip';
+    report(game, player.name + ' misses this turn at ' + player.skip + '.');
+    player.skip = null;
+    return;
+  }
   game.phase = 'roll';
   game.message = game.players[game.turn].name + ' to roll.';
 }
@@ -207,5 +253,13 @@ export function computerOffer(game, id, index) {
   const player = game.players[id];
   const tile = board[index];
   const partner = board.some((other, i) => other.district === tile.district && game.owners[i] === id);
-  return Math.min(player.cash - (partner ? 45 : 90), Math.floor(tile.price * (partner ? 1.2 : 1)));
+  return Math.min(player.cash - (partner ? 500 : 1000), Math.floor(tile.price * (partner ? 1.15 : 1)));
+}
+
+export function computerBuild(game) {
+  const player = game.players[game.turn];
+  const options = board.map((tile, index) => ({ index, group: groups[tile.district] }))
+    .filter(({ index }) => canBuild(game, index) && player.cash - buildingCost(index) >= 1800)
+    .sort((a, b) => b.group.houseRent / buildingCost(b.index) - a.group.houseRent / buildingCost(a.index));
+  if (options.length) build(game, options[0].index);
 }

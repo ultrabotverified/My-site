@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Build a property portfolio in City Exchange, an original business board game for up to four players.">
+  <meta name="description" content="Buy and develop Indian cities in City Exchange, an original business board game for up to four players.">
   <title>City Exchange | NISER Games</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./game.mjs"></script>
@@ -18,7 +18,7 @@
   </header>
   <main class="shell">
     <header class="intro">
-      <div><h1>City Exchange</h1><p>Buy property, collect rent, and compete for the city’s most valuable portfolio.</p></div>
+      <div><h1>City Exchange</h1><p>Buy Indian cities, build houses and hotels, and collect rent.</p></div>
       <div class="round" id="round"></div>
     </header>
     <div class="layout">
@@ -70,11 +70,14 @@
   <dialog id="rules">
     <h2>How to play</h2>
     <ul>
-      <li>Roll two dice and move clockwise. Collect $120 whenever you pass or land on City Hall.</li>
-      <li>Buy unowned properties at list price or send them to auction. Every solvent player may bid. Passing removes you from that auction.</li>
-      <li>Pay rent on rivals’ properties. Owning both properties in a district doubles their rent.</li>
-      <li>If you can’t pay a debt, your properties go to the creditor or return to the market for city charges.</li>
-      <li>The last solvent player wins. If more than one player remains after 12 rounds, the highest net worth wins. Net worth combines cash and properties at list price.</li>
+      <li>Start with ₹8,500. Roll two dice and move clockwise. Collect ₹2,000 when you pass or land on Start.</li>
+      <li>Buy an unowned city or send it to auction. Every solvent player may bid. Passing removes you from that auction.</li>
+      <li>After resolving your roll, spend half the city price (rounded up to the nearest ₹50) per build. Build three houses before upgrading to a hotel.</li>
+      <li>Red cities cost the least and gain the most rent from building. Gold and green are in between. Blue cities have the highest base rent and the smallest building bonuses. Owning all four of a color doubles their base rent.</li>
+      <li>Chance pays ₹90 per point on even totals and charges ₹65 per point on odd totals. Community Chest pays ₹70 per point on odd totals and charges ₹40 per point on even totals.</li>
+      <li>Rest House and Jail each cost you your next turn. The Club charges ₹300.</li>
+      <li>If you can’t pay, your cities and buildings go to the creditor. For bank charges, cities return to the market and their buildings are cleared.</li>
+      <li>The last solvent player wins. After 20 rounds, highest net worth wins. Net worth combines cash and the original value of cities and buildings.</li>
     </ul>
     <button type="button" class="primary" data-close>Close</button>
   </dialog>

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   board, newGame, roll, buy, rentAt, startAuction, auctionAction,
-  minimumBid, endTurn, computerOffer, rounds,
+  minimumBid, endTurn, computerOffer, computerBuild, rounds,
+  openingCash, clubFee, salary, build, buildingCost, netWorth, diceEvent,
 } from './engine.mjs';
 
 test('a local player buys a property and collects double rent for a complete district', () => {
@@ -11,32 +12,32 @@ test('a local player buys a property and collects double rent for a complete dis
   roll(game, [1, 1]);
   buy(game);
   assert.equal(game.owners[2], 0);
-  assert.equal(game.players[0].cash, 590);
-  game.owners[1] = 0;
+  assert.equal(game.players[0].cash, openingCash - 900);
+  for (const index of [1, 4, 5]) game.owners[index] = 0;
   endTurn(game);
   roll(game, [1, 1]);
-  assert.equal(rentAt(game, 2), 50);
-  assert.equal(game.players[1].cash, 650);
-  assert.equal(game.players[0].cash, 640);
+  assert.equal(rentAt(game, 2), 240);
+  assert.equal(game.players[1].cash, openingCash - 240);
+  assert.equal(game.players[0].cash, openingCash - 900 + 240);
 });
 
 test('auction enforces cash and minimums, rotates bidders and awards the final bid', () => {
   const game = newGame(2);
   roll(game, [1, 1]);
   startAuction(game);
-  auctionAction(game, 9);
-  auctionAction(game, 701);
+  auctionAction(game, 99);
+  auctionAction(game, openingCash + 1);
   assert.equal(game.auction.bidder, 0);
-  auctionAction(game, 90);
-  assert.equal(minimumBid(game), 100);
+  auctionAction(game, 900);
+  assert.equal(minimumBid(game), 1000);
   assert.equal(game.auction.bidder, 1);
-  auctionAction(game, 100);
+  auctionAction(game, 1000);
   auctionAction(game, null);
   auctionAction(game, null);
   assert.equal(game.auction.bidder, 0);
   auctionAction(game, null);
   assert.equal(game.owners[2], 1);
-  assert.equal(game.players[1].cash, 600);
+  assert.equal(game.players[1].cash, openingCash - 1000);
   assert.equal(game.phase, 'end');
   assert.equal(game.turn, 0);
 });
@@ -53,16 +54,16 @@ test('a passed auction leaves the property available and disallows an unaffordab
   assert.equal(game.phase, 'end');
 });
 
-test('passing City Hall pays income and a market loss can bankrupt a player', () => {
+test('passing Start pays income and an odd Chance roll can bankrupt a player', () => {
   const game = newGame(1);
   game.players[0].position = 22;
   roll(game, [1, 1]);
   assert.equal(game.players[0].position, 0);
-  assert.equal(game.players[0].cash, 820);
+  assert.equal(game.players[0].cash, openingCash + salary);
   endTurn(game);
   game.players[1].cash = 10;
   game.owners[2] = 1;
-  roll(game, [1, 2], () => .25);
+  roll(game, [1, 2]);
   assert.equal(game.players[1].out, true);
   assert.equal(game.owners[2], null);
 });
@@ -75,7 +76,7 @@ test('bankruptcy transfers property and can end the game immediately', () => {
   game.owners[1] = 0;
   roll(game, [1, 1]);
   assert.equal(game.owners[1], 1);
-  assert.equal(game.players[1].cash, 705);
+  assert.equal(game.players[1].cash, openingCash + 5);
   assert.deepEqual(game.winners, [1]);
 });
 
@@ -100,7 +101,7 @@ test('computer players complete 100 matches with consistent ownership and balanc
     };
     const game = newGame(1);
     for (let step = 0; step < 3000 && game.phase !== 'finished'; step++) {
-      if (game.phase === 'roll') roll(game, [1 + Math.floor(random() * 6), 1 + Math.floor(random() * 6)], random);
+      if (game.phase === 'roll') roll(game, [1 + Math.floor(random() * 6), 1 + Math.floor(random() * 6)]);
       else if (game.phase === 'property') {
         const index = game.players[game.turn].position;
         if (board[index].price <= computerOffer(game, game.turn, index)) buy(game);
@@ -109,11 +110,69 @@ test('computer players complete 100 matches with consistent ownership and balanc
         const { bidder, index } = game.auction;
         const bid = minimumBid(game);
         auctionAction(game, bid <= computerOffer(game, bidder, index) ? bid : null);
-      } else endTurn(game);
+      } else {
+        if (game.phase === 'end') computerBuild(game);
+        endTurn(game);
+      }
       assert.ok(game.players.every(player => player.cash >= 0));
       assert.ok(game.owners.every(owner => owner === null || !game.players[owner].out));
     }
     assert.equal(game.phase, 'finished');
     assert.ok(game.winners.length);
   }
+});
+
+test('the four corner spaces have distinct movement and payment effects', () => {
+  const game = newGame(4);
+  roll(game, [3, 3]);
+  assert.equal(game.players[0].skip, 'Jail');
+  endTurn(game);
+  roll(game, [6, 6]);
+  assert.equal(game.players[1].skip, 'Rest House');
+  endTurn(game);
+  game.players[2].position = 12;
+  roll(game, [3, 3]);
+  assert.equal(game.players[2].cash, openingCash - clubFee);
+  endTurn(game);
+  roll(game, [1, 1]);
+  startAuction(game);
+  for (const player of game.players) auctionAction(game, null);
+  endTurn(game);
+  assert.equal(game.phase, 'skip');
+  assert.equal(game.players[0].skip, null);
+  endTurn(game);
+  assert.equal(game.phase, 'skip');
+  assert.equal(game.players[1].skip, null);
+});
+
+test('Chance and Community Chest use the original roll total for direction and size', () => {
+  assert.ok(diceEvent('chance', 4).amount > 0);
+  assert.ok(diceEvent('chance', 3).amount < 0);
+  assert.ok(diceEvent('community', 3).amount > 0);
+  assert.ok(diceEvent('community', 4).amount < 0);
+  assert.notEqual(diceEvent('community', 4).amount, diceEvent('community', 6).amount);
+  const game = newGame(1);
+  roll(game, [4, 5]);
+  assert.equal(game.players[0].cash, openingCash + diceEvent('community', 9).amount);
+});
+
+test('red cities cost less and gain more developed rent than blue cities', () => {
+  const game = newGame(1);
+  const red = 1;
+  const blue = 23;
+  game.phase = 'end';
+  game.owners[red] = game.owners[blue] = 0;
+  assert.ok(board[red].price < board[blue].price);
+  assert.ok(rentAt(game, red) < rentAt(game, blue));
+  const before = netWorth(game, 0);
+  for (let i = 0; i < 4; i++) {
+    build(game, red);
+    build(game, blue);
+    assert.ok(rentAt(game, red) - board[red].rent > rentAt(game, blue) - board[blue].rent);
+  }
+  assert.ok(rentAt(game, red) > rentAt(game, blue));
+  assert.equal(game.players[0].cash, openingCash - 4 * (buildingCost(red) + buildingCost(blue)));
+  assert.equal(netWorth(game, 0), before);
+  build(game, red);
+  assert.equal(game.levels[red], 4);
 });
