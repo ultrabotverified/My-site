@@ -1,0 +1,262 @@
+import {
+  board, rounds, money, newGame, rentAt, roll, buy, startAuction,
+  minimumBid, auctionAction, endTurn, computerOffer, levy, salary, netWorth,
+} from './engine.mjs';
+
+const $ = id => document.getElementById(id);
+const colors = ['#69e1bd', '#ffae76', '#c3a6ff', '#7ab8ff'];
+const diceFaces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+const symbols = { start: '◆', news: '✦', park: '✿', levy: '▤' };
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const setup = $('setup');
+const rules = $('rules');
+let game = newGame(1);
+let rolling = false;
+let rollTimer;
+let animation;
+let computerTimer;
+let inspected = null;
+
+function node(tag, className, content) {
+  const element = document.createElement(tag);
+  element.className = className;
+  if (content !== undefined) element.textContent = content;
+  return element;
+}
+
+function coordinates(index) {
+  if (index < 7) return [1, index + 1];
+  if (index < 13) return [index - 5, 7];
+  if (index < 19) return [7, 19 - index];
+  return [25 - index, 1];
+}
+
+const tiles = board.map((tile, index) => {
+  const button = node('button', 'tile ' + (tile.district ?? tile.type));
+  button.type = 'button';
+  [button.style.gridRow, button.style.gridColumn] = coordinates(index);
+  const title = node('span', 'tile-name', tile.name);
+  const meta = node('span', 'tile-meta', tile.price ? money(tile.price) : symbols[tile.type]);
+  const tokens = node('span', 'tokens');
+  button.append(title, meta, tokens);
+  button.addEventListener('click', () => {
+    inspected = index;
+    describeTile();
+  });
+  $('board').append(button);
+  return { button, meta, tokens };
+});
+
+function describeTile() {
+  if (inspected === null) {
+    $('tile-detail').textContent = 'Select a space to see its property details.';
+    return;
+  }
+  const tile = board[inspected];
+  const owner = game.owners[inspected];
+  const effects = {
+    start: 'Collect ' + money(salary) + ' when you pass or land here.',
+    news: 'Draw a market event.', park: 'Take a break here. There is no charge.',
+    levy: 'Pay ' + money(levy) + ' to the city.',
+  };
+  $('tile-detail').textContent = tile.name + ' · ' + (tile.price
+    ? (owner === null ? 'Unowned · ' + money(tile.price) : 'Owned by ' + game.players[owner].name) +
+      ' · ' + money(rentAt(game, inspected)) + ' rent'
+    : effects[tile.type]);
+}
+
+function renderBoard() {
+  board.forEach((tile, index) => {
+    const { button, meta, tokens } = tiles[index];
+    const owner = game.owners[index];
+    const present = game.players.flatMap((player, id) => player.position === index && !player.out ? [id] : []);
+    button.classList.toggle('current', game.players[game.turn].position === index && game.phase !== 'finished');
+    button.style.setProperty('--owner', owner === null ? 'transparent' : colors[owner]);
+    if (tile.price) meta.textContent = owner === null ? money(tile.price) : money(rentAt(game, index)) + ' rent';
+    tokens.replaceChildren(...present.map(id => {
+      const token = node('span', 'token', String(id + 1));
+      token.style.background = colors[id];
+      token.setAttribute('aria-hidden', 'true');
+      return token;
+    }));
+    button.setAttribute('aria-label', [tile.name,
+      tile.price && (owner === null ? money(tile.price) : 'owned by ' + game.players[owner].name),
+      present.length && present.map(id => game.players[id].name).join(', '),
+    ].filter(Boolean).join(', '));
+  });
+  describeTile();
+}
+
+function renderPlayers() {
+  $('players').replaceChildren(...game.players.map((player, id) => {
+    const row = node('li', 'player');
+    if (game.phase !== 'finished' && actingId() === id) row.classList.add('active');
+    const token = node('span', 'player-token', String(id + 1));
+    token.style.background = colors[id];
+    const details = node('div', 'player-details');
+    const properties = game.owners.filter(owner => owner === id).length;
+    details.append(node('strong', '', player.name), node('small', '', player.out ? 'Bankrupt' :
+      (player.cpu ? 'CPU' : 'Local') + ' · ' + properties + (properties === 1 ? ' property' : ' properties')));
+    row.append(token, details, node('strong', 'balance', money(game.phase === 'finished' ? netWorth(game, id) : player.cash)));
+    return row;
+  }));
+}
+
+function actingId() {
+  return game.phase === 'auction' ? game.auction.bidder : game.turn;
+}
+
+function control(label, style, handler, disabled = false) {
+  const button = node('button', style, label);
+  button.type = 'button';
+  button.disabled = disabled;
+  button.addEventListener('click', () => {
+    handler();
+    render();
+    if (!rolling) $('actions').querySelector('button:not(:disabled), input:not(:disabled)')?.focus({ preventScroll: true });
+  });
+  return button;
+}
+
+function renderActions() {
+  const actions = $('actions');
+  actions.replaceChildren();
+  const player = game.players[actingId()];
+  if (game.phase === 'finished') {
+    actions.append(control('Play again', 'primary', openSetup));
+  } else if (rolling || player.cpu) {
+    actions.append(node('p', 'waiting', rolling ? 'Rolling dice…' : player.name + ' is taking its turn…'));
+  } else if (game.phase === 'roll') {
+    actions.append(control('Roll dice', 'primary', animateRoll));
+  } else if (game.phase === 'property') {
+    const price = board[player.position].price;
+    actions.append(
+      control('Buy for ' + money(price), 'primary', () => buy(game), player.cash < price),
+      control('Start auction', 'outline', () => startAuction(game)),
+    );
+  } else if (game.phase === 'auction') {
+    const min = minimumBid(game);
+    const auction = game.auction;
+    const form = node('form', 'bid-form');
+    const label = node('label', '', 'Your bid ($)');
+    label.htmlFor = 'bid';
+    const input = node('input', '');
+    Object.assign(input, { id: 'bid', type: 'number', min, max: player.cash, required: true,
+      value: min, disabled: player.cash < min });
+    const submit = node('button', 'primary', 'Bid');
+    submit.disabled = input.disabled;
+    form.append(label, input, submit);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      auctionAction(game, input.valueAsNumber);
+      render();
+      $('actions').querySelector('input:not(:disabled), button:not(:disabled)')?.focus({ preventScroll: true });
+    });
+    actions.append(node('p', 'auction-summary', auction.leader === null ? 'Opening bid ' + money(min) :
+      game.players[auction.leader].name + ' leads at ' + money(auction.high) + ' · minimum ' + money(min)),
+    form, control('Pass', 'outline', () => auctionAction(game, null)));
+  } else {
+    actions.append(control('End turn', 'primary', () => endTurn(game)));
+  }
+}
+
+function render() {
+  $('round').textContent = 'Round ' + game.round + ' / ' + rounds;
+  const player = game.players[actingId()];
+  $('turn-title').textContent = game.phase === 'finished' ? 'Final standings' :
+    game.phase === 'auction' ? 'Auction · ' + player.name : player.name + ' · Turn';
+  $('message').textContent = game.phase === 'auction'
+    ? board[game.auction.index].name + ' · ' + money(player.cash) + ' available'
+    : game.message;
+  renderBoard();
+  renderPlayers();
+  renderActions();
+  const events = game.log.length ? game.log.slice(0, 7) : ['Your game activity will appear here.'];
+  $('activity').replaceChildren(...events.map(event => node('li', '', event)));
+  scheduleComputer();
+}
+
+const randomDice = () => Array.from({ length: 2 }, () => 1 + Math.floor(Math.random() * 6));
+
+function showDice(dice) {
+  Array.from($('dice').children).forEach((face, index) => {
+    face.textContent = diceFaces[dice[index] - 1];
+  });
+}
+
+function animateRoll() {
+  if (rolling || game.phase !== 'roll') return;
+  const result = randomDice();
+  const human = !game.players[game.turn].cpu;
+  rolling = true;
+  const finishRoll = () => {
+    clearInterval(animation);
+    rolling = false;
+    $('dice').classList.remove('rolling');
+    showDice(result);
+    $('dice').setAttribute('aria-label', 'Dice showing ' + result.join(' and '));
+    $('roll-total').textContent = 'Rolled ' + (result[0] + result[1]);
+    roll(game, result);
+    inspected = game.players[game.turn].position;
+    render();
+    if (human && !document.querySelector('dialog[open]')) {
+      $('actions').querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+    }
+  };
+  if (!reducedMotion.matches) {
+    $('dice').classList.add('rolling');
+    showDice(randomDice());
+    animation = setInterval(() => showDice(randomDice()), 85);
+  }
+  rollTimer = setTimeout(finishRoll, reducedMotion.matches ? 0 : 620);
+}
+
+function scheduleComputer() {
+  clearTimeout(computerTimer);
+  const id = actingId();
+  if (rolling || game.phase === 'finished' || !game.players[id].cpu || document.querySelector('dialog[open]')) return;
+  computerTimer = setTimeout(() => {
+    if (game.phase === 'roll') animateRoll();
+    else if (game.phase === 'property') {
+      const index = game.players[id].position;
+      if (board[index].price <= computerOffer(game, id, index)) buy(game);
+      else startAuction(game);
+    } else if (game.phase === 'auction') {
+      const bid = minimumBid(game);
+      auctionAction(game, bid <= computerOffer(game, id, game.auction.index) ? bid : null);
+    } else endTurn(game);
+    render();
+  }, reducedMotion.matches ? 150 : 550);
+}
+
+function openSetup() {
+  setup.showModal();
+  scheduleComputer();
+}
+
+$('new-button').addEventListener('click', openSetup);
+$('rules-button').addEventListener('click', () => {
+  rules.showModal();
+  scheduleComputer();
+});
+for (const dialog of [setup, rules]) {
+  dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', scheduleComputer);
+}
+$('setup-form').addEventListener('submit', event => {
+  event.preventDefault();
+  clearTimeout(rollTimer);
+  clearInterval(animation);
+  rolling = false;
+  inspected = null;
+  game = newGame(Number($('humans').value));
+  $('dice').classList.remove('rolling');
+  showDice(game.dice);
+  $('dice').setAttribute('aria-label', 'Dice showing 1 and 1');
+  $('roll-total').textContent = 'Ready to roll';
+  setup.close();
+  render();
+  $('actions').querySelector('button').focus({ preventScroll: true });
+});
+
+render();
