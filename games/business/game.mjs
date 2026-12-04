@@ -41,9 +41,11 @@ const tiles = board.map((tile, index) => {
   button.type = 'button';
   button.title = tile.name;
   [button.style.gridRow, button.style.gridColumn] = coordinates(index);
-  const title = node('span', 'tile-name', tile.name);
-  if (tile.name.length >= 11 && !tile.name.includes(' ')) title.classList.add('compact-city-name');
-  if (tile.name.length > 15 && !tile.name.includes(' ')) title.classList.add('long-city-name');
+  const title = node('span', 'tile-name');
+  for (const [index, word] of tile.name.split(' ').entries()) {
+    if (index > 0) title.append(' ');
+    title.append(node('span', 'tile-word', word));
+  }
   const meta = node('span', 'tile-meta', tile.price ? money(tile.price) : symbols[tile.type]);
   const tokens = node('span', 'tokens');
   const buildings = node('span', 'buildings');
@@ -56,8 +58,19 @@ const tiles = board.map((tile, index) => {
     describeTile();
   });
   $('board').append(button);
-  return { button, meta, tokens, buildings };
+  return { button, title, meta, tokens, buildings };
 });
+
+// Keep complete words inside the available tile width at every board size.
+const fitTileNames = () => {
+  for (const { title } of tiles) {
+    const available = title.clientWidth - 2;
+    for (const word of title.children) {
+      word.style.setProperty('--word-scale', Math.min(1, available / word.offsetWidth));
+    }
+  }
+};
+new ResizeObserver(fitTileNames).observe($('board'));
 
 function describeTile() {
   if (inspected === null) {
