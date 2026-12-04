@@ -20,6 +20,27 @@ let animation;
 let computerTimer;
 let inspected = null;
 let movingTo = null;
+let shareMatch = false;
+let matchPublication = null;
+
+async function publishMatch() {
+  const current = matchPublication;
+  if (!current || current.state === 'saving' || current.state === 'saved') return;
+  current.state = 'saving';
+  renderActions();
+  try {
+    const response = await fetch('./api/matches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(current.result),
+    });
+    if (!response.ok) throw new Error('Unable to save match.');
+    current.state = 'saved';
+  } catch {
+    current.state = 'failed';
+  }
+  if (matchPublication === current) renderActions();
+}
 
 function node(tag, className, content) {
   const element = document.createElement(tag);
@@ -184,6 +205,16 @@ function renderActions() {
   const player = game.players[actingId()];
   if (game.phase === 'finished') {
     actions.append(control('Play again', 'primary', openSetup));
+    if (matchPublication?.state === 'saved') {
+      const link = node('a', 'outline page-link', 'View match history');
+      link.href = './history/';
+      actions.append(link);
+    } else if (matchPublication?.state === 'saving') {
+      actions.append(node('p', 'waiting', 'Saving match…'));
+    } else if (matchPublication) {
+      if (matchPublication.state === 'failed') actions.append(node('p', 'waiting', 'Could not save the match.'));
+      actions.append(control(matchPublication.state === 'failed' ? 'Retry saving' : 'Share match', 'outline', publishMatch));
+    }
   } else if (rolling || player.cpu) {
     actions.append(node('p', 'waiting', rolling ? (movingTo === null ? 'Rolling dice…' : 'Moving around the board…') : player.name + ' is taking its turn…'));
   } else if (game.phase === 'roll') {
@@ -300,6 +331,17 @@ function renderBank() {
 }
 
 function render() {
+  if (game.phase === 'finished' && !matchPublication) {
+    matchPublication = {
+      state: 'ready',
+      result: {
+        id: crypto.randomUUID(),
+        players: game.players.map((player, id) => ({ name: player.name, cpu: player.cpu, netWorth: netWorth(game, id) })),
+        winners: game.winners,
+      },
+    };
+    if (shareMatch) publishMatch();
+  }
   $('round').textContent = 'Round ' + game.round + ' / ' + rounds;
   const player = game.players[actingId()];
   $('turn-title').textContent = game.phase === 'finished' ? 'Final standings' :
@@ -431,6 +473,7 @@ humanCount.addEventListener('change', updateNameFields);
 
 function openSetup() {
   humanCount.value = setupChoices.humans;
+  $('share-match').checked = shareMatch;
   nameFields.forEach(({ input }, id) => { input.value = setupChoices.names[id] ?? ''; });
   updateNameFields();
   setup.showModal();
@@ -492,6 +535,8 @@ $('setup-form').addEventListener('submit', event => {
   const humans = Number(humanCount.value);
   const names = nameFields.slice(0, humans).map(({ input }) => input.value.trim());
   setupChoices = { humans, names };
+  shareMatch = $('share-match').checked;
+  matchPublication = null;
   game = newGame(humans, names);
   $('dice').classList.remove('rolling');
   showDice(game.dice);

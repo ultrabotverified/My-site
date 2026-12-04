@@ -1,0 +1,9 @@
+{
+  "name": "niser-city-exchange",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node server/build.mjs",
+    "test": "node --test games/business/engine.test.mjs server/history.test.mjs"
+  }
+}

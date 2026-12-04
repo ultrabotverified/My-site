@@ -565,3 +565,33 @@ dialog { max-height: 85dvh; }
   color: var(--text);
 }
 .player-details { min-width: 0; overflow-wrap: anywhere; }
+
+.page-link { display: inline-flex; align-items: center; text-decoration: none; }
+.top-actions { flex-wrap: wrap; justify-content: flex-end; }
+.history-shell { max-width: 820px; }
+.match-list { display: grid; gap: .85rem; margin: .85rem 0; }
+.match-card h2, .match-card p { margin-block: 0 .4rem; }
+.match-card p, .share-note { color: var(--muted); }
+.match-roster { list-style: none; padding: 0; margin: .5rem 0 0; }
+.match-roster li { display: flex; justify-content: space-between; gap: .75rem; padding: .3rem 0; }
+.match-roster li + li { border-top: 1px solid var(--edge); }
+.match-roster span { overflow-wrap: anywhere; }
+.match-roster strong { white-space: nowrap; }
+.admin-login, .match-edit { display: grid; gap: .65rem; }
+.admin-login { max-width: 25rem; }
+.admin-login[hidden], .admin-login [hidden] { display: none; }
+.admin-login button, .match-edit button { justify-self: start; }
+.match-edit { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--edge); }
+.admin-login input, .match-edit input:not([type=checkbox]) {
+  display: block;
+  width: 100%;
+  padding: .55rem;
+  margin-top: .2rem;
+  border: 1px solid var(--edge);
+  border-radius: .4rem;
+  background: #10171d;
+  color: var(--text);
+}
+.check-label { display: flex; align-items: center; gap: .4rem; }
+dialog .check-label { display: flex; margin-top: .8rem; }
+.share-note { font-size: .85rem; margin-block: .3rem 0; }

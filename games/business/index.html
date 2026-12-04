@@ -12,6 +12,8 @@
   <header class="topbar">
     <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">▥</span> NISER <span>Games</span></a>
     <div class="top-actions">
+      <a class="quiet page-link" href="./history/">History</a>
+      <a class="quiet page-link" href="./admin/">Admin</a>
       <button id="rules-button" class="quiet" type="button">How to play</button>
       <button id="new-button" class="outline" type="button">New game</button>
     </div>
@@ -71,6 +73,8 @@
         <option value="4">4 players · local multiplayer</option>
       </select>
       <div id="player-name-fields"></div>
+      <label class="check-label"><input id="share-match" type="checkbox"> Share the completed match in public history</label>
+      <p class="share-note">Shared matches include player names, final scores, and the winner. Use nicknames if you prefer.</p>
       <div class="dialog-actions"><button type="button" class="outline" data-close>Cancel</button><button class="primary">Start game</button></div>
     </form>
   </dialog>

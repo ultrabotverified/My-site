@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Match History | City Exchange</title>
+  <link rel="stylesheet" href="../styles.css">
+  <script type="module" src="../history.mjs"></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="../">City Exchange</a><a class="outline page-link" href="../admin/">Admin</a></header>
+  <main class="shell history-shell">
+    <header class="intro"><div><h1>Match history</h1><p>Completed games shared by players, with winners and final scores.</p></div></header>
+    <p id="history-status" role="status"></p>
+    <div id="matches" class="match-list"></div>
+    <button type="button" class="outline" id="more-matches" hidden>Load older matches</button>
+  </main>
+</body>
+</html>
