@@ -8,3 +8,21 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/games/business/admin"
+  to = "/admin/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/games/business/admin/"
+  to = "/admin/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/games/business/admin/index.html"
+  to = "/admin/"
+  status = 302
+  force = true

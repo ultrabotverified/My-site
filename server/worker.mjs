@@ -19,6 +19,9 @@ export default {
     }
     if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed.', { status: 405 });
     let path = url.pathname;
+    if (['/games/business/admin', '/games/business/admin/', '/games/business/admin/index.html'].includes(path)) {
+      return Response.redirect(new URL('/admin/', url), 302);
+    }
     if (path.endsWith('/index.html')) path = path.slice(0, -10);
     if (!path.endsWith('/') && assets[path + '/']) {
       url.pathname = path + '/';

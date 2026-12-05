@@ -4,9 +4,9 @@ import { basename, extname, join } from 'node:path';
 const output = process.argv[2] ?? 'dist';
 const business = 'games/business/';
 const files = [
-  'index.html', 'gallery.mjs', 'news.mjs', 'photo-upload.mjs', 'city-exchange-cover.webp',
+  'index.html', 'admin/index.html', 'gallery.mjs', 'news.mjs', 'photo-upload.mjs', 'city-exchange-cover.webp',
   ...['index.html', 'game.mjs', 'engine.mjs', 'city-art.mjs', 'history.mjs', 'styles.css',
-    'history/index.html', 'admin/index.html'].map(path => business + path),
+    'history/index.html'].map(path => business + path),
   '17890213551368829242833236637660.jpg',
 ];
 const assets = {};
@@ -21,7 +21,6 @@ for (const file of files) {
     binary,
   };
 }
-assets['/admin/'] = assets['/games/business/admin/'];
 const photos = (await readdir('.')).filter(file => /\.(jpg|heic)$/i.test(file));
 const manifest = JSON.parse(await readFile('.openai/hosting.json', 'utf8'));
 const history = (await readFile('server/history.mjs', 'utf8')).replace('export async function historyAPI', 'async function historyAPI');
