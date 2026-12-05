@@ -44,3 +44,5 @@ Publishing or removing a photo changes Supabase only. It does not require a Git 
 ## Homepage news
 
 Before deploying the homepage update, also run [supabase/news.sql](supabase/news.sql) once. It seeds the two existing updates. In the homepage **Admin → News** panel you can add, edit, hide, or remove an update. Changes are saved in Supabase and appear on the homepage without a new deploy.
+
+A news item can have up to four optional photos. Run the gallery migration before publishing news with photos, because both features use the same private Supabase Storage bucket. News photos can be added when creating or editing a post and removed individually in Admin.

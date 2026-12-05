@@ -619,3 +619,7 @@ dialog .check-label { display: flex; margin-top: .8rem; }
 #news-manager .panel time, #news-manager .panel p { color: var(--muted); }
 #news-manager .panel h3 { margin: .2rem 0; }
 #news-manager .panel p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.news-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: .6rem; margin: .6rem 0; }
+.news-images img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: .35rem; }
+.news-photo button { margin-top: .3rem; }

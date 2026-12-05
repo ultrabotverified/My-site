@@ -46,6 +46,8 @@
         <form id="news-form" class="admin-login">
           <label>Headline <input type="text" name="title" maxlength="100" required></label>
           <label>Summary <textarea name="summary" rows="4" maxlength="600" required></textarea></label>
+          <label>Photos (optional) <input type="file" name="photos" accept="image/*" multiple></label>
+          <p class="waiting">Up to four photos per news item.</p>
           <label>Link (optional) <input type="text" name="link" maxlength="300" placeholder="https://… or /games/business/"></label>
           <label class="check-label"><input type="checkbox" name="published" checked> Show on homepage</label>
           <div class="match-actions">

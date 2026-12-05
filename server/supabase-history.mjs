@@ -64,9 +64,17 @@ export function createSupabaseHistory(projectUrl, secret, send = fetch) {
     }),
     listNews: (admin, offset, limit) => query('city_news', {
       parameters: {
-        select: 'id,title,summary,link,published,created_at', order: 'created_at.desc,id.desc', offset, limit,
+        select: 'id,title,summary,link,published,created_at,images:city_news_images(id,object_path,slot)', order: 'created_at.desc,id.desc', offset, limit,
         ...(admin ? {} : { published: 'eq.true' }),
       },
+    }),
+    findNews: id => first('city_news', { id: 'eq.' + id, select: 'id' }),
+    listNewsImages: id => query('city_news_images', {
+      parameters: { news_id: 'eq.' + id, select: 'id,object_path,slot' },
+    }),
+    addNewsImage: image => insert('city_news_images', image),
+    deleteNewsImage: (postId, id) => query('city_news_images', {
+      method: 'DELETE', parameters: { news_id: 'eq.' + postId, id: 'eq.' + id }, prefer: 'return=minimal',
     }),
     addNews: post => insert('city_news', post),
     async updateNews(id, post) {
@@ -90,7 +98,7 @@ export function createSupabaseHistory(projectUrl, secret, send = fetch) {
         return [[path, new URL('/storage/v1' + signedURL, root).href]];
       }));
     },
-    uploadPhoto: (path, contentType, raw) => query('/storage/v1/object/' + bucket + '/' + path, {
+    uploadPhoto: (path, contentType, raw) => query('/storage/v1/object/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/'), {
       method: 'POST', contentType, raw,
     }),
     savePhoto: photo => insert('city_gallery', photo),

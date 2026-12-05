@@ -1,3 +1,5 @@
+import { preparePhoto } from './photo-upload.mjs';
+
 const api = '/games/business/api/';
 const list = document.querySelector('#news-posts');
 const status = document.querySelector('#news-status');
@@ -5,6 +7,7 @@ const more = document.querySelector('#news-more');
 const form = document.querySelector('#news-form');
 let next = null;
 let editing = null;
+let existingPhotos = 0;
 let generation = 0;
 
 function element(tag, content, className) {
@@ -26,6 +29,7 @@ async function request(path, method = 'GET', data) {
 
 function resetForm() {
   editing = null;
+  existingPhotos = 0;
   form.reset();
   document.querySelector('#cancel-news-edit').hidden = true;
   form.querySelector('[type=submit]').textContent = 'Save news';
@@ -45,6 +49,42 @@ function renderPost(post) {
       article.append(link);
     }
   }
+  if (post.images?.length) {
+    const gallery = element('div', '', 'news-images');
+    for (const [index, image] of post.images.entries()) {
+      const card = element('div', '', 'news-photo');
+      const link = element('a');
+      link.href = image.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      const thumbnail = element('img');
+      thumbnail.src = image.url;
+      thumbnail.alt = post.title + ' · Photo ' + (index + 1);
+      thumbnail.loading = 'lazy';
+      link.append(thumbnail);
+      card.append(link);
+      if (form) {
+        const removePhoto = element('button', 'Remove photo', 'outline');
+        removePhoto.addEventListener('click', async () => {
+          if (!confirm('Remove this photo from the news item?')) return;
+          removePhoto.disabled = true;
+          try {
+            await request('admin/news/' + post.id + '/images/' + image.id, 'DELETE');
+            if (editing === post.id) existingPhotos--;
+            await loadNews(true);
+            status.textContent = 'Photo removed.';
+          } catch (error) {
+            status.textContent = error.message;
+          } finally {
+            removePhoto.disabled = false;
+          }
+        });
+        card.append(removePhoto);
+      }
+      gallery.append(card);
+    }
+    article.append(gallery);
+  }
   if (!form) return article;
 
   article.append(element('p', post.published ? 'Published' : 'Hidden'));
@@ -55,6 +95,8 @@ function renderPost(post) {
   article.append(controls);
   edit.addEventListener('click', () => {
     editing = post.id;
+    existingPhotos = post.images?.length ?? 0;
+    form.elements.photos.value = '';
     form.elements.title.value = post.title;
     form.elements.summary.value = post.summary;
     form.elements.link.value = post.link ?? '';
@@ -121,18 +163,55 @@ else {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const button = form.querySelector('[type=submit]');
+    const files = Array.from(form.elements.photos.files);
+    if (files.length + existingPhotos > 4) {
+      status.textContent = 'Choose up to four photos in total.';
+      return;
+    }
+    const post = {
+      title: form.elements.title.value, summary: form.elements.summary.value,
+      link: form.elements.link.value, published: form.elements.published.checked,
+    };
     button.disabled = true;
+    list.inert = true;
+    let saved = false;
+    let attached = 0;
     try {
-      await request(editing ? 'admin/news/' + editing : 'admin/news', editing ? 'PATCH' : 'POST', {
-        title: form.elements.title.value, summary: form.elements.summary.value,
-        link: form.elements.link.value, published: form.elements.published.checked,
-      });
+      const photos = [];
+      for (const file of files) photos.push(await preparePhoto(file));
+      const newPost = editing === null;
+      const result = await request(editing ? 'admin/news/' + editing : 'admin/news', editing ? 'PATCH' : 'POST',
+        newPost && photos.length ? { ...post, published: false } : post);
+      saved = true;
+      editing = result.id;
+      for (const photo of photos) {
+        const response = await fetch(api + 'admin/news/' + editing + '/images', {
+          method: 'POST', headers: { 'Content-Type': photo.type }, body: photo,
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(error.error ?? 'Could not upload a photo.');
+        }
+        attached++;
+      }
+      if (newPost && photos.length && post.published) await request('admin/news/' + editing, 'PATCH', post);
       resetForm();
       await loadNews(true);
       status.textContent = 'News saved.';
     } catch (error) {
-      status.textContent = error.message;
+      if (saved) {
+        existingPhotos += attached;
+        form.elements.photos.value = '';
+        document.querySelector('#cancel-news-edit').hidden = false;
+        button.textContent = 'Save changes';
+        await loadNews(true);
+        status.textContent = 'The news item was saved. ' + error.message +
+          ' Check the attached photos below before choosing any remaining photos.';
+      } else {
+        status.textContent = error.message;
+      }
     } finally {
+      list.inert = false;
       button.disabled = false;
     }
   });

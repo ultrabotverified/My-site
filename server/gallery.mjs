@@ -5,7 +5,7 @@ function reply(data, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-function imageType(bytes) {
+export function imageType(bytes) {
   if (bytes.length < 12) return null;
   const starts = (...values) => values.every((byte, index) => bytes[index] === byte);
   if (starts(255, 216, 255)) return ['image/jpeg', 'jpg'];
@@ -16,7 +16,7 @@ function imageType(bytes) {
   return null;
 }
 
-async function readPhoto(request) {
+export async function readPhoto(request) {
   if (!request.body || Number(request.headers.get('Content-Length')) > photoLimit) return null;
   const reader = request.body.getReader();
   const parts = [];

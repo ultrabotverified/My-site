@@ -13,6 +13,17 @@ alter table public.city_news enable row level security;
 revoke all on public.city_news from public, anon, authenticated;
 grant select, insert, update, delete on public.city_news to service_role;
 
+create table if not exists public.city_news_images (
+  id uuid primary key,
+  news_id uuid not null references public.city_news(id) on delete cascade,
+  slot smallint not null check (slot between 0 and 3),
+  object_path text not null unique,
+  unique (news_id, slot)
+);
+alter table public.city_news_images enable row level security;
+revoke all on public.city_news_images from public, anon, authenticated;
+grant select, insert, delete on public.city_news_images to service_role;
+
 insert into public.city_news (id, title, summary, link, created_at) values
   ('865da90e-8899-454b-a35a-4411293b47d1', 'City Exchange is live',
    'Play the property board game with up to four players and browse shared results in Match History.',
