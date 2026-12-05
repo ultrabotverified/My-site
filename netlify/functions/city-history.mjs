@@ -15,7 +15,7 @@ export default async function handler(request, context) {
     return await historyAPI(request, { HISTORY_STORE, GALLERY_API, NEWS_API, ADMIN_SETUP_TOKEN, ADMIN_SESSION_SECRET },
       context.ip ?? 'unknown');
   } catch (error) {
-    console.error('City Exchange history failure:', error.name, error.message);
+    console.error('Business history failure:', error.name, error.message);
     return Response.json({ error: 'This service is unavailable right now.' }, {
       status: 503, headers: { 'Cache-Control': 'no-store' },
     });

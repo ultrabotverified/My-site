@@ -1,6 +1,6 @@
-# Run City Exchange on Netlify with Supabase
+# Run Business on Netlify with Supabase
 
-This deployment serves the NISER homepage, City Exchange, History, and Admin from the same Netlify domain. The Netlify Function writes match results to Supabase when players choose to share them. A saved match does not create a Git commit or trigger a Netlify build. History and admin API traffic uses Netlify Functions and your plan's usage limits.
+This deployment serves the NISER homepage, Business, History, and Admin from the same Netlify domain. The Netlify Function writes match results to Supabase when players choose to share them. A saved match does not create a Git commit or trigger a Netlify build. History and admin API traffic uses Netlify Functions and your plan's usage limits.
 
 ## 1. Configure Supabase
 

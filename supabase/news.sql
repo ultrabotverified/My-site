@@ -25,7 +25,7 @@ revoke all on public.city_news_images from public, anon, authenticated;
 grant select, insert, delete on public.city_news_images to service_role;
 
 insert into public.city_news (id, title, summary, link, created_at) values
-  ('865da90e-8899-454b-a35a-4411293b47d1', 'City Exchange is live',
+  ('865da90e-8899-454b-a35a-4411293b47d1', 'Business is live',
    'Play the property board game with up to four players and browse shared results in Match History.',
    '/games/business/', '2026-12-04T00:00:00Z'),
   ('c86ec786-febd-4803-81f8-04fe805ebec4', 'Pika Pika Pikachu',

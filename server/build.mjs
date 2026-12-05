@@ -4,7 +4,7 @@ import { basename, extname, join } from 'node:path';
 const output = process.argv[2] ?? 'dist';
 const business = 'games/business/';
 const files = [
-  'index.html', 'admin/index.html', 'gallery.mjs', 'news.mjs', 'photo-upload.mjs', 'city-exchange-cover.webp',
+  'index.html', 'admin/index.html', 'gallery.mjs', 'news.mjs', 'photo-upload.mjs', 'business-cover.webp',
   ...['index.html', 'game.mjs', 'engine.mjs', 'city-art.mjs', 'history.mjs', 'styles.css',
     'history/index.html'].map(path => business + path),
   '17890213551368829242833236637660.jpg',
