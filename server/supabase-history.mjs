@@ -19,7 +19,7 @@ export function createSupabaseHistory(projectUrl, secret, send = fetch) {
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error('Supabase history operation failed (HTTP ' + response.status + ').');
-    return response.status === 204 ? null : response.json();
+    return response.status === 204 || prefer?.endsWith('return=minimal') ? null : response.json();
   }
 
   async function first(table, parameters) {

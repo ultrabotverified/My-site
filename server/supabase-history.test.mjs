@@ -25,7 +25,7 @@ test('the Supabase adapter saves player results and reads only public matches', 
       if (options.method === 'POST') {
         assert.match(options.headers.Prefer, /resolution=ignore-duplicates/);
         stored = JSON.parse(options.body);
-        return new Response(null, { status: 204 });
+        return new Response(null, { status: 201 });
       }
       if (url.searchParams.get('select') === 'id') return Response.json([]);
       assert.equal(url.searchParams.get('visible'), 'eq.true');
