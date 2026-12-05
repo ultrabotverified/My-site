@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/games/business/styles.css">
   <script type="module" src="/games/business/history.mjs"></script>
   <script type="module" src="/gallery.mjs"></script>
+  <script type="module" src="/news.mjs"></script>
 </head>
 <body data-admin>
   <header class="topbar">
@@ -15,7 +16,7 @@
     <a class="outline page-link" href="/games/business/history/">Public history</a>
   </header>
   <main class="shell history-shell">
-    <header class="intro"><div><h1>Site admin</h1><p>Manage match history and publish photos to the homepage.</p></div></header>
+    <header class="intro"><div><h1>Site admin</h1><p>Manage match history, photos, and news.</p></div></header>
     <p id="admin-status" role="status"></p>
     <form id="admin-login" class="panel admin-login" hidden>
       <label id="setup-code" hidden>One-time setup code <input name="token" autocomplete="off"></label>
@@ -26,6 +27,7 @@
       <nav class="admin-tools" aria-label="Admin tools">
         <a class="outline page-link" href="#match-history">Match history</a>
         <a class="outline page-link" href="#gallery-manager">Photo upload</a>
+        <a class="outline page-link" href="#news-manager">News</a>
         <button type="button" class="quiet" id="sign-out">Sign out</button>
       </nav>
       <section class="panel gallery-admin" id="gallery-manager" aria-labelledby="gallery-admin-heading" hidden>
@@ -38,6 +40,22 @@
         <p id="gallery-status" role="status"></p>
         <div id="gallery-photos" class="gallery-grid"></div>
         <button type="button" class="outline" id="gallery-more" hidden>More photos</button>
+      </section>
+      <section class="panel gallery-admin" id="news-manager" aria-labelledby="news-admin-heading">
+        <h2 id="news-admin-heading">News</h2>
+        <form id="news-form" class="admin-login">
+          <label>Headline <input type="text" name="title" maxlength="100" required></label>
+          <label>Summary <textarea name="summary" rows="4" maxlength="600" required></textarea></label>
+          <label>Link (optional) <input type="text" name="link" maxlength="300" placeholder="https://… or /games/business/"></label>
+          <label class="check-label"><input type="checkbox" name="published" checked> Show on homepage</label>
+          <div class="match-actions">
+            <button class="primary" type="submit">Save news</button>
+            <button class="outline" type="button" id="cancel-news-edit" hidden>Cancel edit</button>
+          </div>
+        </form>
+        <p id="news-status" role="status"></p>
+        <div id="news-posts" class="match-list"></div>
+        <button type="button" class="outline" id="news-more" hidden>More news</button>
       </section>
       <section class="admin-history" id="match-history" aria-labelledby="match-admin-heading">
         <h2 id="match-admin-heading">Match history</h2>

@@ -40,3 +40,7 @@ Before deploying the homepage update, run [supabase/gallery.sql](supabase/galler
 Use **NISER homepage → Admin → Photo upload** to select a photo, add a caption, and publish it. The browser resizes and converts the image to JPEG. **Remove photo** deletes the uploaded object and removes it from the homepage. The gallery starts empty until you upload a photo.
 
 Publishing or removing a photo changes Supabase only. It does not require a Git commit or Netlify deploy. The homepage reads the list through a Netlify Function and visitors' browsers download the photos directly from Supabase Storage.
+
+## Homepage news
+
+Before deploying the homepage update, also run [supabase/news.sql](supabase/news.sql) once. It seeds the two existing updates. In the homepage **Admin → News** panel you can add, edit, hide, or remove an update. Changes are saved in Supabase and appear on the homepage without a new deploy.

@@ -112,7 +112,7 @@ if (grid) {
   if (!manager) loadPhotos();
   else {
     if (!manager.hidden) loadPhotos();
-    document.addEventListener('gallery-admin-state', event => {
+    document.addEventListener('site-admin-state', event => {
       if (event.detail) loadPhotos(true);
       else {
         generation++;

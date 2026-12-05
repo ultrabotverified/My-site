@@ -118,7 +118,7 @@ async function loadAdmin() {
     dashboard.hidden = !state.authenticated;
     adminStatus.textContent = '';
     document.querySelector('#gallery-manager').hidden = !state.authenticated;
-    document.dispatchEvent(new CustomEvent('gallery-admin-state', { detail: state.authenticated }));
+    document.dispatchEvent(new CustomEvent('site-admin-state', { detail: state.authenticated }));
     if (state.authenticated) {
       await loadMatches();
       return;

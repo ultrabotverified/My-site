@@ -62,6 +62,22 @@ export function createSupabaseHistory(projectUrl, secret, send = fetch) {
         ...(includeHidden ? {} : { visible: 'eq.true' }),
       },
     }),
+    listNews: (admin, offset, limit) => query('city_news', {
+      parameters: {
+        select: 'id,title,summary,link,published,created_at', order: 'created_at.desc,id.desc', offset, limit,
+        ...(admin ? {} : { published: 'eq.true' }),
+      },
+    }),
+    addNews: post => insert('city_news', post),
+    async updateNews(id, post) {
+      const rows = await query('city_news', {
+        method: 'PATCH', parameters: { id: 'eq.' + id, select: 'id' }, data: post, prefer: 'return=representation',
+      });
+      return rows[0] ?? null;
+    },
+    deleteNews: id => query('city_news', {
+      method: 'DELETE', parameters: { id: 'eq.' + id }, prefer: 'return=minimal',
+    }),
     listPhotos: offset => query('city_gallery', {
       parameters: { select: 'id,caption,object_path', order: 'created_at.desc,id.desc', limit: 25, offset },
     }),
