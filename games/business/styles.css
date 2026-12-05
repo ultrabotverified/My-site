@@ -610,8 +610,7 @@ dialog .check-label { display: flex; margin-top: .8rem; }
 #admin-dashboard[hidden] { display: none; }
 .admin-tools { display: flex; flex-wrap: wrap; gap: .45rem; }
 .admin-history { margin-top: 1.15rem; }
-.admin-section-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; margin-bottom: .4rem; }
-.admin-section-heading h2 { margin: 0; }
+.admin-history > h2 { margin-bottom: .4rem; }
 
 .match-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
 .match-actions .outline { color: #ffd0c7; }
