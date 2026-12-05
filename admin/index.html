@@ -13,7 +13,6 @@
 <body data-admin>
   <header class="topbar">
     <a class="brand" href="/">NISER Student Hub</a>
-    <a class="outline page-link" href="/games/business/history/">Public history</a>
   </header>
   <main class="shell history-shell">
     <header class="intro"><div><h1>Site admin</h1><p>Manage match history, photos, and news.</p></div></header>
@@ -31,7 +30,10 @@
         <button type="button" class="quiet" id="sign-out">Sign out</button>
       </nav>
       <section class="admin-history" id="match-history" aria-labelledby="match-admin-heading">
-        <h2 id="match-admin-heading">Match history</h2>
+        <div class="admin-section-heading">
+          <h2 id="match-admin-heading">Match history</h2>
+          <a class="outline page-link" href="/games/business/history/">View public history</a>
+        </div>
         <p id="history-status" role="status"></p>
         <div id="matches" class="match-list"></div>
         <button type="button" class="outline" id="more-matches" hidden>Load older matches</button>
