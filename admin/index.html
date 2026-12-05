@@ -26,20 +26,15 @@
     <div id="admin-dashboard" hidden>
       <nav class="admin-tools" aria-label="Admin tools">
         <a class="outline page-link" href="#match-history">Match history</a>
-        <a class="outline page-link" href="#gallery-manager">Photo upload</a>
         <a class="outline page-link" href="#news-manager">News</a>
+        <a class="outline page-link" href="#gallery-manager">Photo Gallery</a>
         <button type="button" class="quiet" id="sign-out">Sign out</button>
       </nav>
-      <section class="panel gallery-admin" id="gallery-manager" aria-labelledby="gallery-admin-heading" hidden>
-        <h2 id="gallery-admin-heading">Photo gallery</h2>
-        <form id="photo-upload" class="admin-login">
-          <label>Photo <input type="file" name="photo" accept="image/*" required></label>
-          <label>Caption <input type="text" name="caption" maxlength="120" required></label>
-          <button class="primary" type="submit">Upload and publish</button>
-        </form>
-        <p id="gallery-status" role="status"></p>
-        <div id="gallery-photos" class="gallery-grid"></div>
-        <button type="button" class="outline" id="gallery-more" hidden>More photos</button>
+      <section class="admin-history" id="match-history" aria-labelledby="match-admin-heading">
+        <h2 id="match-admin-heading">Match history</h2>
+        <p id="history-status" role="status"></p>
+        <div id="matches" class="match-list"></div>
+        <button type="button" class="outline" id="more-matches" hidden>Load older matches</button>
       </section>
       <section class="panel gallery-admin" id="news-manager" aria-labelledby="news-admin-heading">
         <h2 id="news-admin-heading">News</h2>
@@ -59,11 +54,16 @@
         <div id="news-posts" class="match-list"></div>
         <button type="button" class="outline" id="news-more" hidden>More news</button>
       </section>
-      <section class="admin-history" id="match-history" aria-labelledby="match-admin-heading">
-        <h2 id="match-admin-heading">Match history</h2>
-        <p id="history-status" role="status"></p>
-        <div id="matches" class="match-list"></div>
-        <button type="button" class="outline" id="more-matches" hidden>Load older matches</button>
+      <section class="panel gallery-admin" id="gallery-manager" aria-labelledby="gallery-admin-heading" hidden>
+        <h2 id="gallery-admin-heading">Photo gallery</h2>
+        <form id="photo-upload" class="admin-login">
+          <label>Photo <input type="file" name="photo" accept="image/*" required></label>
+          <label>Caption <input type="text" name="caption" maxlength="120" required></label>
+          <button class="primary" type="submit">Upload and publish</button>
+        </form>
+        <p id="gallery-status" role="status"></p>
+        <div id="gallery-photos" class="gallery-grid"></div>
+        <button type="button" class="outline" id="gallery-more" hidden>More photos</button>
       </section>
     </div>
   </main>
