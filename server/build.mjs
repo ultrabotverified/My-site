@@ -21,6 +21,7 @@ for (const file of files) {
     binary,
   };
 }
+assets['/admin/'] = assets['/games/business/admin/'];
 const photos = (await readdir('.')).filter(file => /\.(jpg|heic)$/i.test(file));
 const manifest = JSON.parse(await readFile('.openai/hosting.json', 'utf8'));
 const history = (await readFile('server/history.mjs', 'utf8')).replace('export async function historyAPI', 'async function historyAPI');

@@ -4,35 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>History Admin | City Exchange</title>
-  <link rel="stylesheet" href="../styles.css">
-  <script type="module" src="../history.mjs"></script>
+  <title>Admin | NISER Student Hub</title>
+  <link rel="stylesheet" href="/games/business/styles.css">
+  <script type="module" src="/games/business/history.mjs"></script>
   <script type="module" src="/gallery.mjs"></script>
 </head>
 <body data-admin>
-  <header class="topbar"><a class="brand" href="../">City Exchange</a><a class="outline page-link" href="../history/">Public history</a></header>
+  <header class="topbar">
+    <a class="brand" href="/">NISER Student Hub</a>
+    <a class="outline page-link" href="/games/business/history/">Public history</a>
+  </header>
   <main class="shell history-shell">
-    <header class="intro"><div><h1>History admin</h1><p>Correct display names and choose which matches appear in public history.</p></div></header>
-    <p id="history-status" role="status"></p>
+    <header class="intro"><div><h1>Site admin</h1><p>Manage match history and publish photos to the homepage.</p></div></header>
+    <p id="admin-status" role="status"></p>
     <form id="admin-login" class="panel admin-login" hidden>
       <label id="setup-code" hidden>One-time setup code <input name="token" autocomplete="off"></label>
       <label>Password <input name="password" type="password" maxlength="128" required></label>
       <button class="primary" type="submit">Sign in</button>
     </form>
-    <button type="button" class="outline" id="sign-out" hidden>Sign out</button>
-    <section class="panel gallery-admin" id="gallery-manager" hidden>
-      <h2>Photo gallery</h2>
-      <form id="photo-upload" class="admin-login">
-        <label>Photo <input type="file" name="photo" accept="image/*" required></label>
-        <label>Caption <input type="text" name="caption" maxlength="120" required></label>
-        <button class="primary" type="submit">Upload and publish</button>
-      </form>
-      <p id="gallery-status" role="status"></p>
-      <div id="gallery-photos" class="gallery-grid"></div>
-      <button type="button" class="outline" id="gallery-more" hidden>More photos</button>
-    </section>
-    <div id="matches" class="match-list"></div>
-    <button type="button" class="outline" id="more-matches" hidden>Load older matches</button>
+    <div id="admin-dashboard" hidden>
+      <nav class="admin-tools" aria-label="Admin tools">
+        <a class="outline page-link" href="#match-history">Match history</a>
+        <a class="outline page-link" href="#gallery-manager">Photo upload</a>
+        <button type="button" class="quiet" id="sign-out">Sign out</button>
+      </nav>
+      <section class="panel gallery-admin" id="gallery-manager" aria-labelledby="gallery-admin-heading" hidden>
+        <h2 id="gallery-admin-heading">Photo gallery</h2>
+        <form id="photo-upload" class="admin-login">
+          <label>Photo <input type="file" name="photo" accept="image/*" required></label>
+          <label>Caption <input type="text" name="caption" maxlength="120" required></label>
+          <button class="primary" type="submit">Upload and publish</button>
+        </form>
+        <p id="gallery-status" role="status"></p>
+        <div id="gallery-photos" class="gallery-grid"></div>
+        <button type="button" class="outline" id="gallery-more" hidden>More photos</button>
+      </section>
+      <section class="admin-history" id="match-history" aria-labelledby="match-admin-heading">
+        <h2 id="match-admin-heading">Match history</h2>
+        <p id="history-status" role="status"></p>
+        <div id="matches" class="match-list"></div>
+        <button type="button" class="outline" id="more-matches" hidden>Load older matches</button>
+      </section>
+    </div>
   </main>
 </body>
 </html>

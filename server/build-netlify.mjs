@@ -15,3 +15,6 @@ for (const path of files) {
   await mkdir(dirname(target), { recursive: true });
   await cp(path, target);
 }
+
+await mkdir(join(output, 'admin'), { recursive: true });
+await cp(business + 'admin/index.html', join(output, 'admin/index.html'));

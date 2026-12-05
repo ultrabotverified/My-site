@@ -6,6 +6,8 @@ const matches = document.querySelector('#matches');
 const more = document.querySelector('#more-matches');
 const login = document.querySelector('#admin-login');
 const signOut = document.querySelector('#sign-out');
+const adminStatus = document.querySelector('#admin-status');
+const dashboard = document.querySelector('#admin-dashboard');
 let next = null;
 let settingUp = false;
 
@@ -17,7 +19,7 @@ function element(tag, text, className) {
 }
 
 async function api(path, method = 'GET', body) {
-  const response = await fetch('../api/' + path, {
+  const response = await fetch('/games/business/api/' + path, {
     method, ...(body ? { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } } : {}),
   });
   const result = await response.json().catch(() => ({}));
@@ -101,7 +103,8 @@ async function loadAdmin() {
     const state = await api('admin/state');
     settingUp = state.setupRequired;
     login.hidden = state.authenticated || (settingUp && !state.setupAvailable);
-    signOut.hidden = !state.authenticated;
+    dashboard.hidden = !state.authenticated;
+    adminStatus.textContent = '';
     document.querySelector('#gallery-manager').hidden = !state.authenticated;
     document.dispatchEvent(new CustomEvent('gallery-admin-state', { detail: state.authenticated }));
     if (state.authenticated) {
@@ -113,10 +116,10 @@ async function loadAdmin() {
     login.elements.password.autocomplete = settingUp ? 'new-password' : 'current-password';
     login.elements.password.minLength = settingUp ? 12 : 0;
     login.querySelector('button').textContent = settingUp ? 'Set password' : 'Sign in';
-    status.textContent = settingUp && !state.setupAvailable ? 'Admin setup is unavailable.' :
+    adminStatus.textContent = settingUp && !state.setupAvailable ? 'Admin setup is unavailable.' :
       settingUp ? 'Enter your one-time setup code and choose a private password.' : 'Enter your admin password.';
   } catch (error) {
-    status.textContent = error.message;
+    adminStatus.textContent = error.message;
   }
 }
 
@@ -132,7 +135,7 @@ if (admin) {
       login.reset();
       await loadAdmin();
     } catch (error) {
-      status.textContent = error.message;
+      adminStatus.textContent = error.message;
     } finally {
       button.disabled = false;
     }
@@ -145,7 +148,7 @@ if (admin) {
       more.hidden = true;
       await loadAdmin();
     } catch (error) {
-      status.textContent = error.message;
+      adminStatus.textContent = error.message;
     }
   });
   loadAdmin();
