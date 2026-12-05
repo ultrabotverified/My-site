@@ -1,97 +1,127 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta name="google-adsense-account" content="ca-pub-3413361789417775">
-  
-  <meta charset="UTF-8">
-  <title>NISER</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      background: #f4f6f9;
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NISER Student Hub</title>
+<meta name="google-adsense-account" content="ca-pub-3413361789417775">
+<script type="module" src="./gallery.mjs"></script>
+<style>
+:root{color-scheme:light;--ink:#172a39;--muted:#536475;--surface:#f6f3eb;--navy:#102b3b;--mint:#b8e4ce;--line:#dedfd5}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--surface);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+a{color:inherit;text-underline-offset:.2em}
+a:focus-visible{outline:3px solid #b27c26;outline-offset:4px}
+.frame{width:min(calc(100% - 3rem),70rem);margin-inline:auto}
+header{background:#fbfaf5;border-bottom:1px solid var(--line)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;min-height:4.7rem;gap:.75rem}
+.brand{display:inline-flex;align-items:center;gap:.65rem;text-decoration:none;font-weight:800}
+.mark{display:grid;place-items:center;width:2.2rem;aspect-ratio:1;color:#e1f4e9;background:var(--navy);border-radius:.45rem;font:700 1.35rem Georgia,serif}
+.brand small{display:block;font-weight:550;color:var(--muted)}
+nav{display:flex;align-items:center;gap:clamp(.65rem,3vw,1.7rem);font-size:.93rem;font-weight:680}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+nav .nav-game{padding:.55rem .9rem;border:1px solid #96ada1;border-radius:.4rem}
+main{padding-block:1.65rem 3rem}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:clamp(1.4rem,5vw,4rem);padding:clamp(1.6rem,5vw,4rem);border-radius:1rem;background:var(--navy);color:#fcfaf2;overflow:hidden}
+.hero-copy{max-width:33rem}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:-.045em}
+h1{font-size:clamp(2.7rem,6.4vw,5.35rem);line-height:1.01}
+.hero p{color:#d2e0e6;margin-top:1rem;font-size:clamp(1rem,1.8vw,1.15rem);max-width:25rem}
+.cta{display:inline-block;margin-top:1.5rem;background:var(--mint);color:#102b3b;padding:.75rem 1.15rem;border-radius:.45rem;text-decoration:none;font-weight:750}
+.cta:hover{background:#d3efdf}
+.game-cover{display:grid;align-content:center;justify-items:center;margin:0;min-width:0}
+.game-cover img{display:block;width:min(100%,20rem);height:auto;aspect-ratio:1;object-fit:cover;border-radius:.45rem;box-shadow:0 .5rem 1.5rem #051c2b99;border:1px solid #6c97b0}
+.game-cover figcaption{margin-top:.7rem;font-size:.88rem;color:#c6dbe4;font-weight:650}
+.updates{margin-top:2.4rem}
+.section-heading{font-size:clamp(2rem,3.8vw,2.9rem);line-height:1.08;margin-bottom:1rem}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;padding:1.2rem 0}
+@media(max-width:650px){
+ .frame{width:calc(100% - 1.5rem)}.header-inner{min-height:4.1rem}
+ .brand small{display:none} nav{gap:.7rem;font-size:.82rem}nav .nav-game{padding:.35rem .55rem}
+ main{padding-top:.75rem}.hero{grid-template-columns:1fr;padding:1.35rem;gap:1.45rem}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
-    header {
-      background: #0b3d91;
-      color: white;
-      padding: 20px;
-      text-align: center;
-    }
-
-    nav {
-      background: #062a66;
-      padding: 10px;
-      text-align: center;
-    }
-
-    nav a {
-      color: white;
-      margin: 0 15px;
-      text-decoration: none;
-    }
-
-    .container {
-      padding: 20px;
-      max-width: 900px;
-      margin: auto;
-    }
-
-    .card {
-      background: white;
-      padding: 15px;
-      margin-bottom: 15px;
-      border-radius: 10px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-    }
-
-    .date {
-      color: gray;
-      font-size: 12px;
-    }
-
-    footer {
-      text-align: center;
-      padding: 15px;
-      background: #0b3d91;
-      color: white;
-      margin-top: 20px;
-    }
-  </style>
+.news-grid,.gallery-grid{display:grid;gap:1rem}
+.news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.news-card,.gallery-card{background:#fbfaf5;border:1px solid var(--line);border-radius:.8rem;overflow:hidden}
+.news-card{padding:clamp(1.15rem,3vw,2rem)}
+.news-card h3{font:700 clamp(1.4rem,3vw,2rem)/1.15 Georgia,serif;margin-block:.3rem .5rem}
+.news-card p,.news-card time{color:var(--muted)}
+.news-card a{display:inline-block;margin-top:.7rem;font-weight:700}
+.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gallery-card{margin:0}
+.gallery-card button{width:100%;border:0;background:none;cursor:zoom-in;padding:0;display:block}
+.gallery-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.gallery-card figcaption{padding:.6rem .8rem;font-weight:650}
+.photo-dialog{max-width:min(90vw,58rem);border:0;border-radius:.7rem;padding:.8rem;background:var(--surface);color:var(--ink)}
+.photo-dialog::backdrop{background:#071821d6}
+.photo-dialog form{text-align:right;margin-bottom:.5rem}
+.photo-dialog button{font:inherit;padding:.35rem .65rem;cursor:pointer}
+.photo-dialog figure{margin:0}
+.photo-dialog img{display:block;max-width:100%;max-height:72vh;margin:auto}
+.photo-dialog figcaption{padding:.5rem 0 0;text-align:center}
+@media(max-width:650px){
+ .news-grid{grid-template-columns:1fr}
+ .gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+}
+.gallery-more{font:inherit;font-weight:650;margin-top:.85rem;padding:.45rem .75rem;border:1px solid #96ada1;border-radius:.4rem;background:#fbfaf5;color:var(--ink);cursor:pointer}
+#gallery-status{margin-bottom:.65rem;color:var(--muted)}
+</style>
 </head>
-
 <body>
-
 <header>
-  <h1>NISER</h1>
-  <p>Latest Updates</p>
-</header>
-
-<nav>
-  
-  <a href="#">Hostel</a>
-  <a href="./games/business/">Games</a>
-</nav>
-
-<div class="container">
-
-    <div class="card">
-    <h2>Pika Pika Pikachu</h2>
-    <p class="date">10 Aug, 2026</p>
-    <p>
-
-<img src="17890213551368829242833236637660.jpg"
-     
-     width="300"></p>
+  <div class="frame header-inner">
+    <a class="brand" href="#home"><span class="mark" aria-hidden="true">N</span><span>NISER<small>Student Hub</small></span></a>
+    <nav aria-label="Main navigation">
+      <a href="#news">News</a>
+      <a href="#gallery">Gallery</a>
+      <a class="nav-game" href="./games/business/">Games</a>
+    </nav>
   </div>
-
-
-
-</div>
-
-<footer>
-  © 2026 NISER | Built by Students
-</footer>
+</header>
+<main class="frame" id="home">
+  <section class="hero" aria-labelledby="home-title">
+    <div class="hero-copy">
+      <h1 id="home-title">NISER<br>Student Hub</h1>
+      <p>Catch up on student news, browse photos, or play City Exchange with friends.</p>
+      <a class="cta" href="./games/business/">Play City Exchange</a>
+    </div>
+    <figure class="game-cover">
+      <img src="./city-exchange-cover.webp" alt="City Exchange board with illustrated Indian cities around a blue center" width="640" height="640">
+      <figcaption>City Exchange · Up to four players</figcaption>
+    </figure>
+  </section>
+  <section class="updates" id="news" aria-labelledby="news-title">
+    <h2 class="section-heading" id="news-title">News</h2>
+    <div class="news-grid">
+      <article class="news-card">
+        <h3>City Exchange is live</h3>
+        <p>Play the property board game with up to four players and browse shared results in Match History.</p>
+        <a href="./games/business/">Play City Exchange</a>
+      </article>
+      <article class="news-card">
+        <time datetime="2026-08-10">10 August 2026</time>
+        <h3>Pika Pika Pikachu</h3>
+        <a href="#gallery">Browse the photo gallery</a>
+      </article>
+    </div>
+  </section>
+  <section class="updates" id="gallery" aria-labelledby="gallery-title">
+    <h2 class="section-heading" id="gallery-title">Photo gallery</h2>
+    <p id="gallery-status" role="status">Loading photos…</p>
+    <div class="gallery-grid" id="gallery-photos"></div>
+    <button type="button" id="gallery-more" class="gallery-more" hidden>More photos</button>
+  </section>
+  <dialog class="photo-dialog" aria-label="Enlarged photo">
+    <form method="dialog"><button type="submit">Close</button></form>
+    <figure><img alt=""><figcaption></figcaption></figure>
+  </dialog>
+</main>
+<footer><div class="frame">© 2026 NISER · Built by students</div></footer>
 
 </body>
 </html>

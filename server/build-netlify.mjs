@@ -5,7 +5,7 @@ const output = process.argv[2] ?? 'dist/netlify';
 const business = 'games/business/';
 const assets = (await readdir('.')).filter(name => /\.(jpg|heic)$/i.test(name));
 const files = [
-  'index.html', ...assets,
+  'index.html', 'gallery.mjs', 'city-exchange-cover.webp', ...assets,
   ...['index.html', 'game.mjs', 'engine.mjs', 'city-art.mjs', 'history.mjs', 'styles.css',
     'history/index.html', 'admin/index.html'].map(path => business + path),
 ];

@@ -7,6 +7,7 @@
   <title>History Admin | City Exchange</title>
   <link rel="stylesheet" href="../styles.css">
   <script type="module" src="../history.mjs"></script>
+  <script type="module" src="/gallery.mjs"></script>
 </head>
 <body data-admin>
   <header class="topbar"><a class="brand" href="../">City Exchange</a><a class="outline page-link" href="../history/">Public history</a></header>
@@ -19,6 +20,17 @@
       <button class="primary" type="submit">Sign in</button>
     </form>
     <button type="button" class="outline" id="sign-out" hidden>Sign out</button>
+    <section class="panel gallery-admin" id="gallery-manager" hidden>
+      <h2>Photo gallery</h2>
+      <form id="photo-upload" class="admin-login">
+        <label>Photo <input type="file" name="photo" accept="image/*" required></label>
+        <label>Caption <input type="text" name="caption" maxlength="120" required></label>
+        <button class="primary" type="submit">Upload and publish</button>
+      </form>
+      <p id="gallery-status" role="status"></p>
+      <div id="gallery-photos" class="gallery-grid"></div>
+      <button type="button" class="outline" id="gallery-more" hidden>More photos</button>
+    </section>
     <div id="matches" class="match-list"></div>
     <button type="button" class="outline" id="more-matches" hidden>Load older matches</button>
   </main>

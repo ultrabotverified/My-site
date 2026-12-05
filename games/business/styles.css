@@ -595,3 +595,14 @@ dialog { max-height: 85dvh; }
 .check-label { display: flex; align-items: center; gap: .4rem; }
 dialog .check-label { display: flex; margin-top: .8rem; }
 .share-note { font-size: .85rem; margin-block: .3rem 0; }
+
+.gallery-admin { margin-top: .85rem; }
+.gallery-admin[hidden], #gallery-more[hidden] { display: none; }
+.gallery-admin .admin-login { margin-top: .65rem; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: .65rem; }
+.gallery-admin .gallery-card { margin: 0; padding: .5rem; border: 1px solid var(--edge); border-radius: .55rem; }
+.gallery-admin .gallery-card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: .35rem; }
+.gallery-admin .gallery-card button:disabled { opacity: 1; }
+.gallery-admin .gallery-card button:first-child { display: block; border: 0; padding: 0; width: 100%; background: transparent; }
+.gallery-admin .gallery-card figcaption { padding: .25rem 0 .5rem; overflow-wrap: anywhere; }
+.gallery-admin #gallery-more { margin-top: .6rem; }

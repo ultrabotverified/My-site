@@ -160,6 +160,9 @@ async function admin(request, env, store, identity, name, url) {
     return signedIn(request, ADMIN_SESSION_SECRET, account.password_hash);
   }
   if (!authenticated) return error('Sign in to continue.', 401);
+  if (env.GALLERY_API && (name === 'gallery' || name.startsWith('gallery/'))) {
+    return env.GALLERY_API(request, 'admin/' + name);
+  }
   if (request.method === 'POST' && name === 'logout') {
     return json({}, 200, { 'Set-Cookie': cookie(request, '', 0) });
   }
@@ -210,6 +213,7 @@ export async function historyAPI(request, env, identity = request.headers.get('C
   if (!['GET', 'HEAD'].includes(request.method)) {
     if (request.headers.get('Origin') !== url.origin) return error('Request origin denied.', 403);
   }
+  if (name === 'gallery' && env.GALLERY_API) return env.GALLERY_API(request, name);
   if (name.startsWith('admin/')) return admin(request, env, store, identity, name.slice('admin/'.length), url);
   if (name !== 'matches') return error('Not found.', 404);
   if (request.method === 'GET') return listMatches(store, url);

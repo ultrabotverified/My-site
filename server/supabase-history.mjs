@@ -1,9 +1,10 @@
 export function createSupabaseHistory(projectUrl, secret, send = fetch) {
   if (!projectUrl || !secret) return null;
   const root = new URL('/rest/v1/', projectUrl);
+  const bucket = 'city-gallery';
   if (root.protocol !== 'https:') throw new Error('SUPABASE_URL must use HTTPS.');
 
-  async function query(resource, { method = 'GET', parameters, data, prefer } = {}) {
+  async function query(resource, { method = 'GET', parameters, data, raw, contentType, prefer } = {}) {
     const url = new URL(resource, root);
     if (parameters) url.search = new URLSearchParams(parameters).toString();
     const response = await send(url, {
@@ -11,10 +12,10 @@ export function createSupabaseHistory(projectUrl, secret, send = fetch) {
       headers: {
         apikey: secret,
         ...(secret.startsWith('sb_secret_') ? {} : { Authorization: 'Bearer ' + secret }),
-        ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(raw ? { 'Content-Type': contentType } : data === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(prefer ? { Prefer: prefer } : {}),
       },
-      ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+      ...(raw ? { body: raw } : data === undefined ? {} : { body: JSON.stringify(data) }),
       redirect: 'error',
       signal: AbortSignal.timeout(8000),
     });
@@ -50,6 +51,29 @@ export function createSupabaseHistory(projectUrl, secret, send = fetch) {
         or: '(finished_at.lt.' + time + ',and(finished_at.eq.' + time + ',id.lt.' + id + '))',
         ...(includeHidden ? {} : { visible: 'eq.true' }),
       },
+    }),
+    listPhotos: offset => query('city_gallery', {
+      parameters: { select: 'id,caption,object_path', order: 'created_at.desc,id.desc', limit: 25, offset },
+    }),
+    async signPhotos(paths) {
+      const signed = await query('/storage/v1/object/sign/' + bucket, {
+        method: 'POST', data: { expiresIn: 3600, paths },
+      });
+      return new Map(signed.flatMap(({ path, signedURL }) => {
+        if (!signedURL?.startsWith('/object/sign/')) return [];
+        return [[path, new URL('/storage/v1' + signedURL, root).href]];
+      }));
+    },
+    uploadPhoto: (path, contentType, raw) => query('/storage/v1/object/' + bucket + '/' + path, {
+      method: 'POST', contentType, raw,
+    }),
+    savePhoto: photo => insert('city_gallery', photo),
+    findPhoto: id => first('city_gallery', { id: 'eq.' + id, select: 'object_path' }),
+    removePhoto: id => query('city_gallery', {
+      method: 'DELETE', parameters: { id: 'eq.' + id }, prefer: 'return=minimal',
+    }),
+    deletePhotoObject: path => query('/storage/v1/object/' + bucket, {
+      method: 'DELETE', data: { prefixes: [path] },
     }),
     findMatch: id => first('city_matches', { id: 'eq.' + id, select: 'id' }),
     saveMatch: (id, finished_at, result) => insert('city_matches', { id, finished_at, result }),

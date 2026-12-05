@@ -102,6 +102,8 @@ async function loadAdmin() {
     settingUp = state.setupRequired;
     login.hidden = state.authenticated || (settingUp && !state.setupAvailable);
     signOut.hidden = !state.authenticated;
+    document.querySelector('#gallery-manager').hidden = !state.authenticated;
+    document.dispatchEvent(new CustomEvent('gallery-admin-state', { detail: state.authenticated }));
     if (state.authenticated) {
       await loadMatches();
       return;
