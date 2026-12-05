@@ -43,39 +43,51 @@ function renderMatch(match) {
   if (!admin) return article;
 
   const form = element('form', undefined, 'match-edit');
-  const names = match.players.map((player, id) => {
-    const label = element('label', 'Player ' + (id + 1) + ' name');
-    const input = element('input');
-    Object.assign(input, { value: player.name, required: true, maxLength: 32 });
-    label.append(input);
-    form.append(label);
-    return input;
-  });
   const visibility = element('label', undefined, 'check-label');
   const visible = element('input');
   Object.assign(visible, { type: 'checkbox', checked: match.visible });
   visibility.append(visible, ' Show in public history');
-  const save = element('button', 'Save changes', 'primary');
+  const save = element('button', 'Save visibility', 'primary');
+  const remove = element('button', 'Remove match', 'outline');
+  remove.type = 'button';
   const feedback = element('p');
   feedback.setAttribute('role', 'status');
-  form.append(visibility, save, feedback);
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
+  const controls = element('div', undefined, 'match-actions');
+  controls.append(save, remove);
+  form.append(visibility, controls, feedback);
+
+  async function changeMatch(operation) {
     save.disabled = true;
+    remove.disabled = true;
+    visible.disabled = true;
+    feedback.textContent = '';
     try {
-      const updated = names.map(input => input.value.trim());
-      await api('admin/matches/' + match.id, 'PATCH', { names: updated, visible: visible.checked });
-      match.players.forEach((player, id) => { player.name = updated[id]; });
-      match.visible = visible.checked;
-      const replacement = renderMatch(match);
-      replacement.querySelector('[role="status"]').textContent = 'Saved.';
-      article.replaceWith(replacement);
-      replacement.querySelector('button').focus();
+      await operation();
     } catch (error) {
       feedback.textContent = error.message;
     } finally {
       save.disabled = false;
+      remove.disabled = false;
+      visible.disabled = false;
     }
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    changeMatch(async () => {
+      await api('admin/matches/' + match.id, 'PATCH', { visible: visible.checked });
+      feedback.textContent = 'Visibility saved.';
+    });
+  });
+  remove.addEventListener('click', () => {
+    if (!confirm('Permanently remove this match from History and Admin?')) return;
+    changeMatch(async () => {
+      await api('admin/matches/' + match.id, 'DELETE');
+      const adjacent = article.nextElementSibling ?? article.previousElementSibling;
+      article.remove();
+      if (adjacent) adjacent.querySelector('button')?.focus();
+      status.textContent = 'Match removed.';
+    });
   });
   article.append(form);
   return article;

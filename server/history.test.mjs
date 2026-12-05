@@ -56,15 +56,17 @@ test('public history saves a match once and validates its roster and winners', a
   assert.equal(matches[0].players[0].name, 'Anu');
 });
 
-test('admin setup is single-use and password sessions protect edits and visibility', async t => {
+test('admin can hide or remove matches but cannot change player names', async t => {
   const request = setup(t);
   const password = 'only-for-this-test';
   const post = (path, data) => request('admin/' + path, { method: 'POST', data });
   const edit = options => request('admin/matches/' + game.id, {
-    method: 'PATCH', data: { visible: false, names: ['Ananya', 'Bala', 'Charu', 'Dev'] }, ...options,
+    method: 'PATCH', data: { visible: false }, ...options,
   });
   assert.equal((await request('admin/matches')).status, 401);
   assert.equal((await edit()).status, 401);
+  const remove = options => request('admin/matches/' + game.id, { method: 'DELETE', ...options });
+  assert.equal((await remove()).status, 401);
   assert.equal((await post('setup', { token: 'wrong', password })).status, 403);
   const setupResponse = await post('setup', { token: 'test-setup-token', password });
   assert.equal(setupResponse.status, 200);
@@ -75,12 +77,18 @@ test('admin setup is single-use and password sessions protect edits and visibili
   const cookie = signIn.headers.get('Set-Cookie').split(';')[0];
   await request('matches', { method: 'POST', data: game });
   assert.equal((await edit({ cookie, requestOrigin: 'https://elsewhere.example' })).status, 403);
+  assert.equal((await edit({ cookie, data: { visible: false, names: ['Ananya', 'Bala', 'Charu', 'Dev'] } })).status, 400);
   assert.equal((await edit({ cookie })).status, 200);
   assert.deepEqual((await (await request('matches')).json()).matches, []);
   const result = (await (await request('admin/matches', { cookie })).json()).matches[0];
   assert.equal(result.visible, false);
-  assert.equal(result.players[0].name, 'Ananya');
+  assert.equal(result.players[0].name, 'Anu');
   assert.deepEqual(result.winners, [0]);
+  assert.equal((await edit({ cookie, data: { visible: true } })).status, 200);
+  assert.equal((await (await request('matches')).json()).matches.length, 1);
+  assert.equal((await remove({ cookie })).status, 200);
+  assert.deepEqual((await (await request('admin/matches', { cookie })).json()).matches, []);
+  assert.deepEqual((await (await request('matches')).json()).matches, []);
   const logout = await request('admin/logout', { method: 'POST', cookie });
   assert.match(logout.headers.get('Set-Cookie'), /Max-Age=0/);
 });

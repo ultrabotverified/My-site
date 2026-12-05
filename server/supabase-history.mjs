@@ -42,9 +42,19 @@ export function createSupabaseHistory(projectUrl, secret, send = fetch) {
     async saveCredentials(salt, password_hash) {
       return (await insert('city_admin_credentials', { id: 1, salt, password_hash }, true))[0] ?? null;
     },
-    updateMatch: (id, names, visible) => query('rpc/city_update_match', {
-      method: 'POST', data: { p_id: id, p_names: names, p_visible: visible },
-    }),
+    async setMatchVisibility(id, visible) {
+      const rows = await query('city_matches', {
+        method: 'PATCH', parameters: { id: 'eq.' + id, select: 'id' },
+        data: { visible }, prefer: 'return=representation',
+      });
+      return rows[0] ?? null;
+    },
+    async deleteMatch(id) {
+      const rows = await query('city_matches', {
+        method: 'DELETE', parameters: { id: 'eq.' + id, select: 'id' }, prefer: 'return=representation',
+      });
+      return rows[0] ?? null;
+    },
     listMatches: (time, id, includeHidden) => query('city_matches', {
       parameters: {
         select: 'id,finished_at,result,visible', order: 'finished_at.desc,id.desc', limit: 21,

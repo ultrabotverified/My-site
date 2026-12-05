@@ -77,10 +77,11 @@ function d1Store(db) {
     saveCredentials: (salt, hash) => db.prepare(
       'INSERT INTO admin_credentials(id, salt, password_hash) VALUES (1, ?, ?) ON CONFLICT(id) DO NOTHING RETURNING id'
     ).bind(salt, hash).first(),
-    updateMatch: (id, names, visible) => db.prepare(
-      "UPDATE matches SET visible = ?, result = json_set(result, '$.players[0].name', ?, '$.players[1].name', ?, " +
-      "'$.players[2].name', ?, '$.players[3].name', ?) WHERE id = ? RETURNING id"
-    ).bind(Number(visible), ...names, id).first(),
+    async setMatchVisibility(id, visible) {
+      return db.prepare('UPDATE matches SET visible = ? WHERE id = ? RETURNING id')
+        .bind(Number(visible), id).first();
+    },
+    deleteMatch: id => db.prepare('DELETE FROM matches WHERE id = ? RETURNING id').bind(id).first(),
     async listMatches(time, id, includeHidden) {
       const rows = await db.prepare(
         'SELECT id, finished_at, result, visible FROM matches WHERE ' +
@@ -167,16 +168,21 @@ async function admin(request, env, store, identity, name, url) {
     return json({}, 200, { 'Set-Cookie': cookie(request, '', 0) });
   }
   if (request.method === 'GET' && name === 'matches') return listMatches(store, url, true);
-  if (request.method === 'PATCH' && name.startsWith('matches/')) {
+  if (name.startsWith('matches/')) {
     const id = name.slice('matches/'.length);
     if (!idPattern.test(id)) return error('Invalid match.', 400);
-    const body = await readJSON(request);
-    const names = Array.isArray(body?.names) ? body.names.map(cleanName) : [];
-    if (typeof body?.visible !== 'boolean' || names.length !== 4 || names.some(name => !name)) {
-      return error('Provide four valid player names and the visibility setting.', 400);
+    if (request.method === 'DELETE') {
+      const removed = await store.deleteMatch(id);
+      return removed ? json({ id }) : error('Match not found.', 404);
     }
-    const row = await store.updateMatch(id, names, body.visible);
-    return row ? json({ id }) : error('Match not found.', 404);
+    if (request.method === 'PATCH') {
+      const body = await readJSON(request);
+      if (typeof body?.visible !== 'boolean' || Object.keys(body).length !== 1) {
+        return error('Only match visibility can be changed.', 400);
+      }
+      const row = await store.setMatchVisibility(id, body.visible);
+      return row ? json({ id }) : error('Match not found.', 404);
+    }
   }
   return error('Not found.', 404);
 }

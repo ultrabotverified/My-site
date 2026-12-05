@@ -582,7 +582,7 @@ dialog { max-height: 85dvh; }
 .admin-login[hidden], .admin-login [hidden] { display: none; }
 .admin-login button, .match-edit button { justify-self: start; }
 .match-edit { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--edge); }
-.admin-login input, .match-edit input:not([type=checkbox]) {
+.admin-login input {
   display: block;
   width: 100%;
   padding: .55rem;
@@ -611,3 +611,6 @@ dialog .check-label { display: flex; margin-top: .8rem; }
 .admin-tools { display: flex; flex-wrap: wrap; gap: .45rem; }
 .admin-history { margin-top: 1.15rem; }
 .admin-history > h2 { margin-bottom: .4rem; }
+
+.match-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.match-actions .outline { color: #ffd0c7; }

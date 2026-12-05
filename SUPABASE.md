@@ -29,7 +29,7 @@ Generate each admin secret separately in a password manager, or run `openssl ran
 2. Deploy from GitHub. The included `netlify.toml` builds the production files into `dist/netlify` and deploys the history function. A static drag-and-drop upload of the files does not run the function.
 3. Open `https://niser.online/games/business/`, then open **History**. It should report that there are no shared matches in a new database.
 4. Open **Admin** from the NISER homepage (`/admin/`), enter your `ADMIN_SETUP_TOKEN`, and choose a password of at least 12 characters. After setup, sign in with your password.
-5. Finish and share a match, confirm it appears in History, and verify that hiding it in Admin removes it from the public view.
+5. Finish and share a match, confirm it appears in History, and verify that hiding it in Admin removes it from the public view. **Remove match** permanently deletes the record. Player names are read-only in Admin.
 
 The existing ChatGPT-hosted game continues to use its own D1 database. It had no saved match records when checked on December 4, 2026. If new matches are shared there before your switch, export and import those results separately. Admin setup is new on this deployment.
 

@@ -48,14 +48,16 @@ test('moderation and admin credentials use their dedicated server-side operation
   const store = createSupabaseHistory('https://example.supabase.co', 'sb_secret_test',
     async (url, options) => {
       operations.push({ url, options });
-      if (url.pathname.endsWith('city_update_match')) return Response.json(id);
+      if (url.pathname.endsWith('city_matches') && options.method !== 'GET') return Response.json([{ id }]);
       return Response.json([{ id: 1 }]);
     });
   assert.equal((await store.saveCredentials('salt', 'hash')).id, 1);
-  assert.equal(await store.updateMatch(id, ['A', 'B', 'C', 'D'], false), id);
+  assert.deepEqual(await store.setMatchVisibility(id, false), { id });
+  assert.deepEqual(await store.deleteMatch(id), { id });
   await store.listMatches(1800000000000, id, true);
-  assert.deepEqual(JSON.parse(operations[1].options.body), {
-    p_id: id, p_names: ['A', 'B', 'C', 'D'], p_visible: false,
-  });
-  assert.equal(operations[2].url.searchParams.has('visible'), false);
+  assert.equal(operations[1].options.method, 'PATCH');
+  assert.deepEqual(JSON.parse(operations[1].options.body), { visible: false });
+  assert.equal(operations[2].options.method, 'DELETE');
+  assert.equal(operations[2].url.searchParams.get('id'), 'eq.' + id);
+  assert.equal(operations[3].url.searchParams.has('visible'), false);
 });
